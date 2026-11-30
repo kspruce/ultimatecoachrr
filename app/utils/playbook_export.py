@@ -164,7 +164,7 @@ def generate_playbook_pdf(plays, team_name, type_filter=None,
     report generation stages to the UI.
     """
     from playwright.sync_api import sync_playwright  # lazy: optional dependency
-    from app.utils.pdf import block_private_requests
+    from app.utils.pdf import block_private_requests, launch_chromium
 
     def report(pct, label):
         if progress:
@@ -185,7 +185,7 @@ def generate_playbook_pdf(plays, team_name, type_filter=None,
                                type_filter=type_filter)
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = launch_chromium(p)
         try:
             context = browser.new_context()  # shared context = shared image cache
             block_private_requests(context)

@@ -1,7 +1,10 @@
 [build]
 builder = "NIXPACKS"
-# Install headless Chromium (+ system deps) for playbook PDF export
-buildCommand = "playwright install --with-deps chromium"
+# Install headless Chromium (+ system deps) for the PDF exports. The system
+# deps come from Ubuntu's package servers; if the build can't reach them,
+# install Chromium alone so the site still deploys. PDF export then says it
+# is unavailable until a build gets the deps (redeploy to retry).
+buildCommand = "playwright install --with-deps chromium || (echo 'WARNING: could not install Chromium system libraries; PDF export will be unavailable until a redeploy succeeds' && playwright install chromium)"
 
 [deploy]
 # One process with threads, so a slow PDF export or backup doesn't hold up

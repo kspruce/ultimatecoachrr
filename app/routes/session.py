@@ -1428,7 +1428,7 @@ def export_pdf(session_id):
     from io import BytesIO
     from flask import send_file
     from slugify import slugify
-    from app.utils.pdf import html_to_pdf
+    from app.utils.pdf import html_to_pdf, ChromiumUnavailable, UNAVAILABLE_MESSAGE
 
     session_plan = SessionPlan.query.filter_by(
         id=session_id,
@@ -1452,6 +1452,10 @@ def export_pdf(session_id):
                            components=components, attendance_by_status=attendance_by_status)
     try:
         pdf = html_to_pdf(html)
+    except ChromiumUnavailable as e:
+        current_app.logger.error(f'Session PDF export: Chromium cannot start: {e}')
+        flash(UNAVAILABLE_MESSAGE, 'danger')
+        return redirect(url_for('session.detail', session_id=session_id))
     except ImportError:
         current_app.logger.error('Session PDF export: playwright is not installed')
         flash('PDF export is not available: Playwright is not installed on the server.', 'danger')
