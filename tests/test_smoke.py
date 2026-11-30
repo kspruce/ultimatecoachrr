@@ -72,3 +72,40 @@ def test_session_pdf_download(app, client, monkeypatch):
     assert r.status_code == 200 and r.mimetype == 'application/pdf'
     assert r.data.startswith(b'%PDF') and 'Split 2s' in rendered['html']
     assert 'session_1_split-2s.pdf' in r.headers['Content-Disposition']
+
+
+def test_pdf_export_says_when_chromium_cannot_start(app, client, monkeypatch):
+    """A build that couldn't install Chromium's system libraries (railway.toml
+    fallback) gives a clear message instead of a generic failure."""
+    from app.utils import pdf
+
+    class Launcher:
+        class chromium:
+            @staticmethod
+            def launch(**kwargs):
+                raise Exception('Host system is missing dependencies to run browsers.')
+    with pytest.raises(pdf.ChromiumUnavailable):
+        pdf.launch_chromium(Launcher)
+
+    def broken(html):
+        raise pdf.ChromiumUnavailable('missing dependencies')
+    monkeypatch.setattr(pdf, 'html_to_pdf', broken)
+    from app.models.session import SessionPlan
+    from app.models.team_organization import TeamOrganization
+    team_id = TeamOrganization.query.first().id
+    db.session.add(SessionPlan(id=1, title='Split 2s', team_organization_id=team_id))
+    db.session.commit()
+    r = client.get('/sessions/s1/export_pdf', follow_redirects=True)
+    assert "the server is missing the system libraries" in r.get_data(as_text=True).replace('&#39;', "'")
+
+
+def test_other_chromium_errors_are_not_masked():
+    from app.utils import pdf
+
+    class Launcher:
+        class chromium:
+            @staticmethod
+            def launch(**kwargs):
+                raise ValueError('something else')
+    with pytest.raises(ValueError):
+        pdf.launch_chromium(Launcher)

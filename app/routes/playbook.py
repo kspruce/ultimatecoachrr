@@ -160,6 +160,7 @@ def _run_export_job(app, job_id, team_id, team_name, type_filter, tag_id, base_u
     from app.utils.playbook_export import (
         generate_playbook_pdf, cache_key, store_cached_pdf
     )
+    from app.utils.pdf import ChromiumUnavailable, UNAVAILABLE_MESSAGE
     # test_request_context: templates render in background threads with an
     # anonymous user instead of crashing in context processors. base_url:
     # the site's address, for the links in the QR codes.
@@ -186,6 +187,9 @@ def _run_export_job(app, job_id, team_id, team_name, type_filter, tag_id, base_u
             job.update(state='ready', pct=100, label='Ready',
                        pdf=pdf_bytes,
                        filename=_export_filename(team_name, type_filter))
+        except ChromiumUnavailable as e:
+            current_app.logger.error(f'Playbook export: Chromium cannot start: {e}')
+            job.update(state='error', label=UNAVAILABLE_MESSAGE)
         except ImportError:
             current_app.logger.error('Playbook export: playwright is not installed')
             job.update(state='error',

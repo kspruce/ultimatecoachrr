@@ -1,10 +1,31 @@
 """HTML to PDF with headless Chromium (Playwright), as the playbook export
-does. nixpacks.toml installs Chromium at build time."""
+does. railway.toml installs Chromium at build time."""
 import ipaddress
 import socket
 from urllib.parse import urlparse
 
 PAGE_MARGIN = {'top': '14mm', 'bottom': '14mm', 'left': '12mm', 'right': '12mm'}
+
+UNAVAILABLE_MESSAGE = ("PDF export isn't available right now: the server is missing the "
+                       "system libraries its PDF browser needs. Redeploying the site fixes this.")
+
+
+class ChromiumUnavailable(RuntimeError):
+    """Chromium is installed but can't start, e.g. a build that couldn't
+    install its system libraries (see railway.toml)."""
+
+
+def launch_chromium(playwright):
+    """Start headless Chromium, raising ChromiumUnavailable if the server
+    lacks what it needs to run."""
+    try:
+        return playwright.chromium.launch(headless=True)
+    except Exception as e:
+        text = str(e)
+        if ('missing dependencies' in text or 'shared libraries' in text
+                or "Executable doesn't exist" in text):
+            raise ChromiumUnavailable(text) from e
+        raise
 
 
 def is_public_url(url):
@@ -33,11 +54,12 @@ def block_private_requests(target):
 
 def html_to_pdf(html):
     """Return PDF bytes for a self-contained HTML page (images inline as data
-    URIs). Raises ImportError when Playwright isn't installed."""
+    URIs). Raises ImportError when Playwright isn't installed, and
+    ChromiumUnavailable when Chromium can't start."""
     from playwright.sync_api import sync_playwright  # lazy: optional dependency
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = launch_chromium(p)
         try:
             page = browser.new_page()
             block_private_requests(page)
