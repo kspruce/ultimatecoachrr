@@ -144,6 +144,7 @@ def manifest():
 def demo_tour(stop):
     """The "start here" links in the demo banner: each goes to the best
     example of one feature on the team being looked round."""
+    from app.demo import DEMO_TOUR_PLAYER, demo_team
     from app.models.game import Game
     from app.models.player import Player
     from app.models.playbook import Play
@@ -158,7 +159,12 @@ def demo_tour(stop):
                 .order_by(Game.date.desc(), Game.id.desc()).first())
         target = url_for('stats_dashboard.game_stats', game_id=game.id) if game else url_for('stats_dashboard.index')
     elif stop == 'player':
-        player = Player.query.filter_by(team_organization_id=team_id).order_by(Player.id).first()
+        players = Player.query.filter_by(team_organization_id=team_id)
+        player = None
+        if demo_team() is not None and demo_team().id == team_id:
+            # A player whose page shows focus areas, not one with nothing to work on
+            player = players.filter_by(name=DEMO_TOUR_PLAYER).first()
+        player = player or players.order_by(Player.id).first()
         target = (url_for('stats_dashboard.player_stats', player_id=player.id) if player
                   else url_for('stats_dashboard.index'))
     elif stop == 'session':

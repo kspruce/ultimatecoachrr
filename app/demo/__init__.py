@@ -23,7 +23,8 @@ DEMO_SLUG = 'demo'
 DEMO_TEAM_NAME = 'Riverside Kites'
 DEMO_USERNAME = 'demo'
 DEMO_PASSWORD = 'demo'
-OWNER_USERNAME = 'demo-head-coach'
+OWNER_USERNAME = 'Coach Jess'
+OLD_OWNER_USERNAMES = ('demo-head-coach',)  # removed with the demo team
 
 DIAGRAMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'diagrams.json')
 
@@ -92,6 +93,9 @@ PLAYS = [
                      'into the wind.'),
 ]
 
+# The demo tour's "player" stop: their page has focus areas to show
+DEMO_TOUR_PLAYER = 'Tom Bradley'
+
 OPPONENTS = ['Harbour Hawks', 'Northfield Flyers', 'Granite City', 'Lakeside Lightning',
              'Old Mill Ultimate', 'Coastal Breeze']
 
@@ -115,7 +119,7 @@ def remove(app):
     if team is None:
         return False
     delete_team_data(team.id)
-    for username in (DEMO_USERNAME, OWNER_USERNAME):
+    for username in (DEMO_USERNAME, OWNER_USERNAME, *OLD_OWNER_USERNAMES):
         user = User.query.filter_by(username=username).first()
         if user is not None and not user.memberships:
             db.session.delete(user)
@@ -626,9 +630,72 @@ DEMO_CLIPS = [
 DEMO_TAG_COLOURS = {'Offence': '#1F6F8B', 'Defence': '#B4532A', 'Ho stack': '#3F51B5', 'Pull play': '#3F51B5',
                     'Zone': '#6D4C41', 'Endzone': '#3F51B5', 'Highlight': '#C9962B'}
 
+# Players (by index) with an account, so the clips show players commenting
+# back. Nobody signs in as them.
+DEMO_PLAYER_ACCOUNTS = (0, 1, 2, 3, 4)
+
+# The conversation under each clip, after the coach's "Watch for" note:
+# (seconds into the clip, who: 'coach' or a player index, text,
+#  visibility, player index the note is for (visibility 'specific'), players tagged)
+DEMO_CLIP_COMMENTS = [
+    [(9, 'coach', 'Ellie, great timing on the under: you go as Maya squares up to the field. '
+                  'That is the cue every time.', 'team', None, (4,)),
+     (11, 4, 'It felt late from the field! Good to see it was on time. When the swing goes, '
+             'should I keep going to the break side?', 'team', None, ()),
+     (14, 'coach', 'Clear back towards the stack once the swing goes, so the lane stays open '
+                   'for the deep cut. You can see it open up just after this.', 'team', None, (4,)),
+     (16, 'coach', 'Tom, you hold the swing a beat too long here and the deep window closes. '
+                   'Catch it ready to throw: we will work on it on Thursday.', 'specific', 1, (1,))],
+    [(6, 2, 'On the second throw I was looking upline the whole time. The lane was only there '
+            'because Hana cleared early.', 'team', None, (6,)),
+     (8, 'coach', "Agreed: Hana's clear is the unsung part of this point. Clear hard and you make "
+                  'space for two cutters, not one.', 'team', None, (6,))],
+    [(12, 'coach', 'Coaches only: the far wing drifts deep here and opens the crossfield. Worth '
+                   'five minutes on wing positions before Sunday.', 'coaches', None, (3,)),
+     (15, 3, 'I was the far wing. I thought the deep had called me back. I will sort out the '
+             'calls with Luis.', 'team', None, ()),
+     (18, 'coach', "Good shout. Trust the deep's call, and ask for it louder next time.", 'team', None, ())],
+    [(7, 2, 'I have watched this about ten times. The step I take before the throw is what gets '
+            'me there, not the dive.', 'team', None, ()),
+     (8, 'coach', 'Exactly: position first, bid second. This one opens the film session.', 'team', None, (2,))],
+    [(11, 'coach', 'Maya, two pump fakes here. One fake, then throw: the back-corner window is only '
+                   'open for a second.', 'specific', 0, (0,)),
+     (13, 0, 'Got it. I was waiting for the cutter to look back. I will throw to the space '
+             'instead.', 'team', None, ())],
+    [(6, 1, 'That around break is huge. What tells you to look deep straight after it?', 'team', None, ()),
+     (9, 0, 'If the mark is still getting back and the deep defender has turned to face the '
+            'disc, I go.', 'team', None, ()),
+     (11, 'coach', 'That is exactly the read we want from handlers. Everyone: watch the deep '
+                   "defender's hips here.", 'team', None, (0, 9))],
+]
+
+
+def _player_accounts(team_id, players):
+    """{player index: user} for DEMO_PLAYER_ACCOUNTS, linked to their player.
+    Their home team is the demo team, so removing it removes them too."""
+    from app.models.user import User
+
+    accounts = {}
+    for i in DEMO_PLAYER_ACCOUNTS:
+        if i >= len(players):
+            continue
+        username = next((name for name in (players[i].name, f'{players[i].name} (demo)')
+                         if User.query.filter_by(username=name).first() is None), None)
+        if username is None:
+            continue
+        user = User(username=username, role='player')
+        user.set_password(secrets.token_urlsafe(32))
+        db.session.add(user)
+        user.join_team(team_id, 'player')
+        db.session.flush()
+        players[i].user_id = user.id
+        accounts[i] = user
+    return accounts
+
 
 def _clips(app, team_id, owner_id, players, tournaments):
-    """A small clip library and a film-session playlist, cut from one video.
+    """A small clip library and a film-session playlist, cut from one video,
+    with the coach and players talking about each clip underneath.
 
     The video is DEMO_CLIP_VIDEO_URL (see config.py); set to nothing, the
     demo has no clips. Returns how many were made."""
@@ -640,6 +707,7 @@ def _clips(app, team_id, owner_id, players, tournaments):
     video = (app.config.get('DEMO_CLIP_VIDEO_URL') or '').strip()
     if not video:
         return 0
+    accounts = _player_accounts(team_id, players)
     game = (Game.query.filter_by(team_organization_id=team_id, tournament_id=tournaments[1].id)
             .order_by(Game.id).first()) if len(tournaments) > 1 else None
     tags = {}
@@ -652,6 +720,7 @@ def _clips(app, team_id, owner_id, players, tournaments):
                             team_organization_id=team_id)
     db.session.add(playlist)
     db.session.flush()
+    written = datetime.utcnow() - timedelta(days=3)
     for position, (title, start, length, tag_names, who, note) in enumerate(DEMO_CLIPS):
         clip = Clip(title=title, start_time=start, end_time=start + length, youtube_link=video,
                     video_source='youtube', description=note, team_organization_id=team_id,
@@ -661,10 +730,21 @@ def _clips(app, team_id, owner_id, players, tournaments):
         clip.players = [players[i] for i in who if i < len(players)]
         db.session.add(clip)
         db.session.flush()
-        db.session.add(ClipAnnotation(clip_id=clip.id, user_id=owner_id, timestamp=start + length // 2,
+        db.session.add(ClipAnnotation(clip_id=clip.id, user_id=owner_id, timestamp=start + 1,
                                       title='Watch for', notes=note, visibility='team',
-                                      team_organization_id=team_id,
+                                      team_organization_id=team_id, created_at=written,
                                       is_key_moment='Highlight' in tag_names))
+        comments = DEMO_CLIP_COMMENTS[position] if position < len(DEMO_CLIP_COMMENTS) else []
+        for n, (offset, author, text, visibility, for_player, tagged) in enumerate(comments, 1):
+            user = accounts.get(author) if author != 'coach' else None
+            target = accounts.get(for_player) if for_player is not None else None
+            if (author != 'coach' and user is None) or (visibility == 'specific' and target is None):
+                continue
+            db.session.add(ClipAnnotation(
+                clip_id=clip.id, user_id=user.id if user else owner_id, timestamp=start + offset,
+                notes=text, visibility=visibility, target_user_id=target.id if target else None,
+                team_organization_id=team_id, created_at=written + timedelta(hours=2 * n),
+                players=[players[i] for i in tagged if i < len(players)]))
         db.session.add(ClipPlaylistItem(playlist_id=playlist.id, clip_id=clip.id, position=position,
                                         note=note, team_organization_id=team_id))
     return len(DEMO_CLIPS)

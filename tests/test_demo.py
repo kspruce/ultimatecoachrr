@@ -73,6 +73,23 @@ def test_demo_team_has_a_season_of_everything(app, demo):
     assert user.is_demo and user.is_guest and user.team_ids == [demo]
 
 
+
+def test_demo_clips_have_players_and_coaches_talking(app, demo):
+    from app.models.annotation import ClipAnnotation
+    from app.models.clip import Clip
+    clips = Clip.query.filter_by(team_organization_id=demo).order_by(Clip.id).all()
+    assert all(len(c.annotations) >= 3 for c in clips)
+    notes = ClipAnnotation.query.filter_by(team_organization_id=demo).all()
+    players = [n for n in notes if n.created_by.role == 'player']
+    assert len(players) >= 5 and all(n.created_by.player_for(demo) for n in players)
+    assert any(n.visibility == 'coaches' for n in notes)
+    private = [n for n in notes if n.visibility == 'specific']
+    assert private and all(n.targeted_user.role == 'player' for n in private)
+    # The demo coach sees the private notes on the clip page
+    page = _demo_client(app).get(f'/clips/{clips[0].id}').get_data(as_text=True)
+    assert 'Ellie Brooks' in page and 'Tom, you hold the swing' in page
+
+
 def test_try_the_demo_signs_in_as_the_coach_and_every_page_opens(app, demo):
     app.config['PROPAGATE_EXCEPTIONS'] = False
     client = _demo_client(app)
@@ -179,3 +196,19 @@ def test_throws_saved_without_a_team_dont_stop_it_being_removed(app):
     db.session.commit()
     assert remove(app)
     assert Throw.query.count() == theirs and demo_team() is None
+
+
+def test_browser_csp_reports_leave_no_warning_for_the_demo(app, demo):
+    # The YouTube player on a clip page makes the browser post CSP reports
+    client = _demo_client(app)
+    r = client.post('/csp-report', data='{"csp-report": {"violated-directive": "script-src-elem"}}',
+                    content_type='application/csp-report')
+    assert r.status_code == 204
+    assert b'changes cannot be saved' not in client.get('/').data
+
+
+def test_demo_tour_shows_a_player_with_focus_areas(app, demo):
+    from app.demo import DEMO_TOUR_PLAYER
+    player = Player.query.filter_by(team_organization_id=demo, name=DEMO_TOUR_PLAYER).one()
+    r = _demo_client(app).get('/demo/tour/player')
+    assert r.status_code == 302 and r.headers['Location'].endswith(f'/stats/player/{player.id}')
