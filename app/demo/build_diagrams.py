@@ -27,6 +27,7 @@ def build(fabric_path):
         page.set_content('<!doctype html><html><body></body></html>')
         page.add_script_tag(path=fabric_path)
         page.add_script_tag(path=os.path.join(STATIC_JS, 'drill_diagram.js'))
+        page.add_script_tag(path=os.path.join(STATIC_JS, 'drill_spec.js'))
         page.add_script_tag(path=os.path.join(HERE, 'diagram_specs.js'))
         drawings = page.evaluate("""async () => {
             const out = {};

@@ -359,3 +359,34 @@ def test_give_a_player_a_role(app, team, live_server, browser):
         "document.querySelector('.animation-caption strong').textContent.startsWith('2/2')", timeout=10000)
     assert page.errors == []
     db.session.remove()
+
+
+def test_imported_drawing_opens_in_the_editor_and_saves(app, team, live_server, browser):
+    """A drawing from the Herd library (imports/drills/drawings) loads in the
+    editor with its stages, and saving it there makes it the coach's."""
+    from app.utils.season_import import import_season
+    folder = os.path.join(os.path.dirname(__file__), '..', 'imports', 'drills')
+    with open(os.path.join(folder, 'herd-drills.json')) as f:
+        library = json.load(f)
+    drill_json = next(d for d in library['drills'] if d['external_id'] == 'herd-dominator-3v3')
+    import_season({'schema': 'herd-session-v1', 'season': '2027/28', 'drills': [drill_json]},
+                  folder, team.id)
+    drill = SavedDrill.query.filter_by(external_id='herd-dominator-3v3').one()
+    drill_id, title = drill.id, drill.title
+
+    coach = make_user(team, 'drawingcoach', role='coach')
+    page = logged_in_page(app, browser, live_server, coach, team)
+    page.goto(f'{live_server}/sessions/drills/{drill_id}')
+    assert page.locator('canvas').count() >= 1
+    page.goto(f'{live_server}/sessions/drills/editor/{drill_id}')
+    page.wait_for_selector('.upper-canvas')
+    page.wait_for_function("document.querySelector('#stage-count').textContent.includes('/ 3')")
+    assert page.input_value('#drill-title') == title
+    page.click('#save-drill')
+    page.wait_for_selector('.alert-success')
+    assert page.errors == []
+
+    db.session.expire_all()
+    drill = db.session.get(SavedDrill, drill_id)
+    assert [d.source for d in drill.editor_diagrams] == ['Drill editor'] * 3
+    assert len(json.loads(drill.editor_diagram.editor_json)['stages']) == 3
