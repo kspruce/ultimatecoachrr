@@ -518,7 +518,8 @@
    "recommended_duration": 15,
    "min_players": 6,
    "max_players": 20,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-clear-cut-drill.json"
   },
   {
    "external_id": "herd-gate-drill",
@@ -916,7 +917,8 @@
    "recommended_duration": 20,
    "min_players": 6,
    "max_players": 20,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-continuation-pairs.json"
   },
   {
    "external_id": "herd-bfd-feedback-exercise",
@@ -955,7 +957,8 @@
    "recommended_duration": 20,
    "min_players": 6,
    "max_players": 15,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-continuous-dump-play.json"
   },
   {
    "external_id": "herd-mirror-defending",
@@ -981,7 +984,8 @@
    "recommended_duration": 20,
    "min_players": 4,
    "max_players": 20,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-look-forward-once-then-dump.json"
   },
   {
    "external_id": "herd-repeated-sprints",
@@ -1048,7 +1052,8 @@
    "recommended_duration": 15,
    "min_players": 4,
    "max_players": 20,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-sideline-wrinkle.json"
   },
   {
    "external_id": "herd-three-person-dump-cut-drill",
@@ -1061,7 +1066,8 @@
    "recommended_duration": 20,
    "min_players": 3,
    "max_players": 30,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-three-person-dump-cut-drill.json"
   },
   {
    "external_id": "herd-around-throw-to-a-lateral-cut",
@@ -1115,7 +1121,8 @@
    "recommended_duration": 25,
    "min_players": 7,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-vert-from-the-back-cut-and-clear.json"
   },
   {
    "external_id": "herd-christmas-tree-throwing-drill",
@@ -1142,7 +1149,8 @@
    "recommended_duration": 20,
    "min_players": 4,
    "max_players": 20,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-under-lead-drill.json"
   },
   {
    "external_id": "herd-off-balance-throws",
@@ -1181,7 +1189,8 @@
    "recommended_duration": 25,
    "min_players": 7,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-bucket-and-swing.json"
   },
   {
    "external_id": "herd-offset-lateral-cuts",
@@ -1194,7 +1203,8 @@
    "recommended_duration": 20,
    "min_players": 7,
    "max_players": 14,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-offset-lateral-cuts.json"
   },
   {
    "external_id": "herd-windmill-pull-play",
@@ -1220,7 +1230,8 @@
    "recommended_duration": 20,
    "min_players": 7,
    "max_players": 14,
-   "skill_level": "advanced"
+   "skill_level": "advanced",
+   "drawing": "drawings/herd-banana-play.json"
   },
   {
    "external_id": "herd-hollywood-squares",
@@ -1574,7 +1585,8 @@
    "recommended_duration": 20,
    "min_players": 3,
    "max_players": 30,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-1v1-name-your-cut.json"
   },
   {
    "external_id": "herd-away-then-under-1v1",
@@ -1587,7 +1599,8 @@
    "recommended_duration": 20,
    "min_players": 3,
    "max_players": 30,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-away-then-under-1v1.json"
   },
   {
    "external_id": "herd-cut-families-with-a-defender",
@@ -1600,7 +1613,8 @@
    "recommended_duration": 20,
    "min_players": 4,
    "max_players": 20,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-cut-families-with-a-defender.json"
   },
   {
    "external_id": "herd-zig-zag-cuts",
@@ -1641,7 +1655,8 @@
    "recommended_duration": 15,
    "min_players": 3,
    "max_players": 20,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-shoulder-drill.json"
   },
   {
    "external_id": "herd-vert-stack-game",
@@ -1654,7 +1669,8 @@
    "recommended_duration": 20,
    "min_players": 9,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-vert-stack-game.json"
   },
   {
    "external_id": "herd-ho-game-with-3-lives",
@@ -1680,7 +1696,8 @@
    "recommended_duration": 20,
    "min_players": 6,
    "max_players": 14,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-zipper.json"
   },
   {
    "external_id": "herd-vert-from-the-front",
@@ -1707,7 +1724,8 @@
    "recommended_duration": 20,
    "min_players": 9,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-static-start-game.json"
   },
   {
    "external_id": "herd-triangle-cutting",
@@ -1720,7 +1738,8 @@
    "recommended_duration": 20,
    "min_players": 6,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-triangle-cutting.json"
   },
   {
    "external_id": "herd-marking-with-intensity",
@@ -1969,7 +1988,8 @@
    "recommended_duration": 15,
    "min_players": 2,
    "max_players": 30,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-line-cutting-drill.json"
   },
   {
    "external_id": "herd-finding-dump-spaces",
@@ -1995,7 +2015,8 @@
    "recommended_duration": 20,
    "min_players": 6,
    "max_players": 14,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-ho-cutting-shapes.json"
   },
   {
    "external_id": "herd-break-to-the-active-pair",
@@ -2008,7 +2029,8 @@
    "recommended_duration": 20,
    "min_players": 10,
    "max_players": 14,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-break-to-the-active-pair.json"
   },
   {
    "external_id": "herd-ho-spacing-walk-through",
@@ -2021,7 +2043,8 @@
    "recommended_duration": 20,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-ho-spacing-walk-through.json"
   },
   {
    "external_id": "herd-vert-initiation",
@@ -2034,7 +2057,8 @@
    "recommended_duration": 20,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-vert-initiation.json"
   },
   {
    "external_id": "herd-dominator-from-the-ho",
@@ -2047,7 +2071,8 @@
    "recommended_duration": 20,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "advanced"
+   "skill_level": "advanced",
+   "drawing": "drawings/herd-dominator-from-the-ho.json"
   },
   {
    "external_id": "herd-break-to-a-point",
