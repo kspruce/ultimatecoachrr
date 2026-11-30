@@ -782,4 +782,380 @@ window.DRAWINGS = [
              cuts: [['C1', [40, 17], [70, 15]], ['d:C1', [40, 20], [66, 17.4]]], throw: [70, 15]},
         ],
     },
+
+    // ---- Batch 3 ----
+    {
+        key: 'herd-poach-and-clog-near-the-disc', field: {...FULL, force: 'down'},
+        start: [
+            ['o', 'H1', 45, 18], ['o', 'H2', 41, 26], ['o', 'H3', 41, 10], ['o', 'C1', 55, 18.5],
+            ['o', 'C2', 59, 18.5], ['o', 'C3', 63, 18.5], ['o', 'C4', 67, 18.5],
+            ['d', 'H1', 46.9, 16.2], ['d', 'H2', 42.9, 24.2], ['d', 'H3', 42.6, 8], ['d', 'C1', 54.6, 21.1],
+            ['d', 'C2', 58.6, 21.1], ['d', 'C3', 62.6, 21.1], ['d', 'C4', 66.6, 21.1],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Poach the lane', notes: 'The open-side dump defender leaves the dump and poaches the lane in front of the disc.',
+             moves: [['d:H2', [49, 23.5]]]},
+            {name: 'The mark rolls', notes: 'If the disc goes to the dump, the mark rolls with it onto the new thrower, and the poacher picks up H1 (a handler switch).',
+             cuts: [['H2', [40, 22.5]]], throw: [40, 22.5],
+             moves: [['d:H1', [41.8, 20.4]], ['d:H2', [46.6, 20]]]},
+        ],
+    },
+    {
+        key: 'herd-pulls-in-wind', field: FULL,
+        start: [
+            ['text', 'Wind →', 60, 2.4],
+            ['d', 'P', 82, 18.5], ['d', 'D2', 82, 4], ['d', 'D3', 82, 9], ['d', 'D4', 82, 14],
+            ['d', 'D5', 82, 23], ['d', 'D6', 82, 28], ['d', 'D7', 82, 33],
+            ['o', 'R', 22, 19],
+            ['disc', 'P'],
+        ],
+        stages: [
+            {name: 'Upwind pull', notes: 'Into the wind: pull low, with extra IO. Downwind: keep it in. Then crosswind pulls.',
+             throw: [[56, 28], [30, 20]], cuts: [['R', [30, 20]]],
+             moves: [['D2', [58, 6]], ['D3', [57, 11]], ['D4', [56, 15.5]], ['D5', [56, 21.5]], ['D6', [57, 26]],
+                     ['D7', [58, 31]]]},
+            {name: 'Chase as a unit', notes: 'Everyone else chases as a unit and calls "central" or "sideline" as the disc lands.',
+             moves: [['D2', [46, 8]], ['D3', [44, 13]], ['D4', [42, 17]], ['D5', [42, 23]], ['D6', [44, 27]],
+                     ['D7', [46, 31]], ['P', [64, 18.5]]]},
+        ],
+    },
+    {
+        key: 'herd-repeated-sprints', field: {length: 60, width: 14, endzone: 0, markers: false},
+        start: [
+            ['cone', '', 4, 12.8], ['cone', '', 14, 12.8], ['cone', '', 24, 12.8], ['cone', '', 34, 12.8],
+            ['cone', '', 54, 12.8],
+            ['text', 'Start', 4, 1.4], ['text', '10 m', 14, 1.4], ['text', '20 m', 24, 1.4], ['text', '30 m', 34, 1.4],
+            ['text', '50 m', 54, 1.4],
+            ['o', 'A', 4, 3.6], ['o', 'B', 4, 7], ['o', 'C', 4, 10.4],
+        ],
+        stages: [
+            {name: 'Sprints', notes: '2-3 sets of 3-6 maximal sprints over 10-50 m, with 20-30 s rest between sprints.',
+             cuts: [['A', [14, 3.6]], ['B', [24, 7]], ['C', [34, 10.4]]]},
+            {name: 'With a cut', notes: 'Add a cut or change of direction to some sprints. Full rest between sets.',
+             sharp: true, cuts: [['C', [40, 10.4], [45, 5], [54, 5]]]},
+        ],
+    },
+    {
+        key: 'herd-space-invaders', field: {...FULL, force: 'down'},
+        areas: [[44, 0, 26, 18.5, GOLD], [44, 18.5, 26, 18.5, '#69db7c'], [70, 0, 12, 37, LANE]],
+        start: [
+            ['text', 'Break: 2', 57, 2.2], ['text', 'Open under: 0', 57, 35], ['text', 'Deep: 1', 76, 2.2],
+            ['o', 'H1', 40, 18.5], ['o', 'H2', 36, 26], ['o', 'H3', 36, 11], ['o', 'C1', 50, 18.5],
+            ['o', 'C2', 54, 18.5], ['o', 'C3', 58, 18.5], ['o', 'C4', 62, 18.5],
+            ['d', 'H1', 41.9, 16.7], ['d', 'H2', 37.9, 24.2], ['d', 'H3', 37.6, 9], ['d', 'C1', 49.6, 21.1],
+            ['d', 'C2', 53.6, 21.1], ['d', 'C3', 57.6, 21.1], ['d', 'C4', 61.6, 21.1],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Open under: 0', notes: 'The defence scores by where the offence catches: a block, turnover or stall 3; a break 2; deep 1; an open-side under 0.',
+             cuts: [['C1', [47, 28]], ['d:C1', [48.4, 30.2]]], throw: [47, 28]},
+            {name: 'Deep: 1', notes: 'A catch deep scores 1 for the defence. Compare totals between teams after a set number of points.',
+             cuts: [['C4', [70, 22], [76, 26]], ['d:C4', [72, 24.4]]], throw: [76, 26]},
+        ],
+    },
+    {
+        key: 'herd-pick-6', field: {...FULL, force: 'down'},
+        start: [
+            ['o', 'H1', 40, 18.5], ['o', 'H2', 36, 26], ['o', 'H3', 36, 11], ['o', 'C1', 50, 18.5],
+            ['o', 'C2', 54, 18.5], ['o', 'C3', 58, 18.5], ['o', 'C4', 62, 18.5],
+            ['d', 'H1', 41.9, 16.7], ['d', 'H2', 37.9, 24.2], ['d', 'H3', 37.6, 9], ['d', 'C1', 49.6, 21.1],
+            ['d', 'C2', 53.6, 21.1], ['d', 'C3', 57.6, 21.1], ['d', 'C4', 61.6, 21.1],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Hunt the block', notes: 'C1 cuts under; their defender reads the throw and jumps the lane.',
+             cuts: [['C1', [48, 28]], ['d:C1', [46.4, 25.4]]], throw: [46.6, 25.6]},
+            {name: 'Pick 6', notes: 'A defender who catches a block scores a point for their team straight away. Play then carries on: the defence attacks.',
+             cuts: [['d:C3', [40, 30]]], throw: [40, 30]},
+        ],
+    },
+    {
+        key: 'herd-help-the-helper', field: {...SMALL, force: 'down'},
+        start: [
+            ['o', 'H1', 14, 10], ['o', 'H2', 10, 14], ['o', 'C1', 23, 6], ['o', 'C2', 27, 13], ['o', 'C3', 31, 8],
+            ['d', 'H1', 15.9, 8.2], ['d', 'H2', 11.8, 15.8], ['d', 'C1', 22, 8.4], ['d', 'C2', 28.4, 15.2],
+            ['d', 'C3', 30, 10.4],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Beaten', notes: 'C2 beats their defender on an under cut.',
+             cuts: [['C2', [20, 15]], ['d:C2', [24, 16.6]]]},
+            {name: 'Help', notes: 'C1\'s defender leaves C1 and gets the block. A block by a defender who wasn\'t marking the receiver scores double.',
+             cuts: [['d:C1', [20.6, 12.4]]], throw: [20.6, 12.6]},
+        ],
+    },
+    {
+        key: 'herd-redzone-continuous', field: {length: 20, width: 25, endzone: 8},
+        start: [
+            ['o', 'A1', 18, 12.5], ['o', 'A2', 24, 6], ['o', 'A3', 25, 18], ['o', 'A4', 15, 19],
+            ['d', 'B1', 20, 10.8], ['d', 'B2', 26.4, 7.4], ['d', 'B3', 27.4, 16.8], ['d', 'B4', 17.4, 20.4],
+            ['disc', 'A1'],
+        ],
+        stages: [
+            {name: 'Score', notes: 'Messy endzone offence on a 20 m pitch.',
+             cuts: [['A2', [31, 8]], ['B2', [30, 10.2]]], throw: [31, 8]},
+            {name: 'Straight back', notes: 'The scored-on team picks up where the goal was caught and attacks the other way at once. Count goals in 3-minute rounds.',
+             cuts: [['B3', [18, 22]], ['B1', [14, 8]], ['A3', [20, 20]]], throw: [18, 22]},
+        ],
+    },
+    {
+        key: 'herd-star-throws', field: {view: 'blank'},
+        start: [
+            ['cone', '', 52, 20], ['cone', '', 55, 20], ['cone', '', 49, 20], ['cone', '', 52, 17], ['cone', '', 52, 23],
+            ['cone', '', 54.1, 17.9], ['cone', '', 54.1, 22.1], ['cone', '', 49.9, 17.9], ['cone', '', 49.9, 22.1],
+            ['text', 'Pivot foot on the centre cone', 55, 12],
+            ['o', 'T', 52, 20], ['o', 'R', 65, 20],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Touch, then throw', notes: 'Pivot foot on the centre cone: touch a point of the star with the other foot, then throw. Then touch two non-adjacent points (fakes) before each throw; then add a mark.',
+             throw: [64.4, 20.4]},
+        ],
+    },
+    {
+        key: 'herd-box-of-death', field: {view: 'blank'},
+        start: [
+            ['cone', '', 52.5, 17.5], ['cone', '', 57.5, 17.5], ['cone', '', 57.5, 22.5], ['cone', '', 52.5, 22.5],
+            ['text', 'Coach calls a cone', 55, 12.5],
+            ['o', 'P', 55, 20],
+        ],
+        stages: [
+            {name: 'To the called cone', notes: 'The coach calls or points to a cone; the player sprints to it.',
+             cuts: [['P', [57.2, 17.8]]]},
+            {name: 'Back to the middle', notes: 'Back to the middle at once, ready for the next call.',
+             cuts: [['P', [55, 20]]]},
+            {name: 'Next call', notes: 'Work for 20-30 s, then swap.',
+             cuts: [['P', [52.8, 22.2]]]},
+        ],
+    },
+    {
+        key: 'herd-five-cone-cutting', field: {view: 'blank'},
+        start: [
+            ['cone', '', 45, 26], ['cone', '', 50, 21], ['cone', '', 56, 21], ['cone', '', 58, 15], ['cone', '', 63, 22],
+            ['o', 'C', 43.5, 27.5], ['o', 'T', 47, 13],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Through the cones', notes: 'Five cones as change-of-direction points. Walk each cut family (explosion, commitment, shoulder) through them, then build to full speed.',
+             sharp: true, cuts: [['C', [50, 21], [56, 21], [58, 15], [63, 22]]]},
+            {name: 'Out of the last cone', notes: 'The thrower hits the cutter coming out of the last cone.',
+             cuts: [['C', [66, 26]]], throw: [66, 26]},
+        ],
+    },
+    {
+        key: 'herd-gate-drill', field: {view: 'blank'},
+        start: [
+            ['cone', '', 55, 17.5], ['cone', '', 55, 22.5], ['text', 'Gate', 55, 15.2],
+            ['o', 'T', 45, 20], ['o', 'C1', 63, 24], ['o', 'C2', 65.6, 24.8], ['o', 'C3', 68.2, 25.6],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Through the gate', notes: 'Cutters cut through the gate, so they see the space they are entering, and receive the throw beyond it. Move the gate between rounds.',
+             cuts: [['C1', [55, 20], [50, 18]]], throw: [50, 18]},
+        ],
+    },
+    {
+        key: 'herd-sideline-power-position', field: {...SMALL, force: 'down'},
+        start: [
+            ['o', 'H1', 12, 15], ['o', 'H2', 10, 10], ['o', 'H3', 7, 15],
+            ['disc', 'H3'],
+        ],
+        stages: [
+            {name: 'Catch on the line', notes: 'H1 catches on the sideline, sets the pivot and looks up the line.',
+             cuts: [['H1', [14, 18.8]]], throw: [14, 18.8]},
+            {name: 'Power position', notes: 'H2 moves into the power position: off the line, level or slightly ahead, for the escape pass. Then add a trap mark, and the sideline wrinkle.',
+             cuts: [['H2', [17, 13.5]]], throw: [17, 13.5]},
+        ],
+    },
+    {
+        key: 'herd-give-and-go-off-the-sideline', field: {...SMALL, force: 'down'},
+        start: [
+            ['o', 'H', 14, 18.8], ['o', 'R', 10, 14.5], ['d', 'D', 15.9, 17],
+            ['disc', 'H'],
+        ],
+        stages: [
+            {name: 'Give', notes: 'The handler starts on the sideline and passes to the reset.',
+             cuts: [['R', [10, 13.5]]], throw: [10, 13.5]},
+            {name: 'Go', notes: 'The handler cuts upfield at once, up the line or into the middle, for the return pass. Add a defender on the handler, then a mark.',
+             cuts: [['H', [17, 18.2], [22, 17.5]], ['D', [21, 15.4]]], throw: [22, 17.5]},
+        ],
+    },
+    {
+        key: 'herd-dump-swing', field: {...SMALL, force: 'down'},
+        start: [
+            ['o', 'H', 17, 17.5], ['o', 'R', 13, 13], ['o', 'S', 12, 6],
+            ['d', 'R', 14.6, 11],
+            ['disc', 'H'],
+        ],
+        stages: [
+            {name: 'Commit the defender', notes: 'The thrower squares up to the reset. The reset steps upfield to commit their defender.',
+             cuts: [['R', [15.5, 12.5]]], moves: [['d:R', [17, 10.4]]]},
+            {name: 'Dump', notes: 'The reset comes back into the backfield, away from the sideline, for the dump.',
+             cuts: [['R', [11, 12.5]], ['d:R', [13.2, 10.6]]], throw: [11, 12.5]},
+            {name: 'Swing', notes: 'Swing to the other side. Footwork without defence first, then with.',
+             cuts: [['S', [10, 4.5]]], throw: [10, 4.5]},
+        ],
+    },
+    {
+        key: 'herd-dump-swing-continue', field: {...SMALL, force: 'down'},
+        start: [
+            ['o', 'H', 17, 17.5], ['o', 'R', 13, 13], ['o', 'S', 12, 6], ['o', 'F', 23, 12],
+            ['disc', 'H'],
+        ],
+        stages: [
+            {name: 'Dump', notes: 'Handler, reset and front-of-stack lines. The reset comes back into the backfield for the dump.',
+             cuts: [['R', [11, 12.5]]], throw: [11, 12.5]},
+            {name: 'Swing', notes: 'Swing to the other side.',
+             cuts: [['S', [10, 4.5]]], throw: [10, 4.5]},
+            {name: 'Continue', notes: 'The front of the stack attacks the space the swing opened, so the reset gains yards. Rotate lines after each rep.',
+             cuts: [['F', [20, 7], [22, 3]]], throw: [22, 3]},
+        ],
+    },
+    {
+        key: 'herd-peppermills', field: FULL,
+        start: [
+            ['o', 'H1', 40, 18.5], ['o', 'H2', 37, 9], ['o', 'H3', 37, 28],
+            ['o', 'C1', 50, 5], ['o', 'C2', 50, 14], ['o', 'C3', 50, 23], ['o', 'C4', 50, 32],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Equal and opposite', notes: 'The ho: cutters about 9 m apart, 8-12 m from the disc. The active pair in front of the disc cut equal and opposite: one under, one away.',
+             cuts: [['C2', [45, 15]], ['C3', [64, 24]]], throw: [45, 15]},
+            {name: 'Fill the space', notes: 'Each then fills the space the other left. Build to peppermill flow as the disc moves.',
+             cuts: [['C3', [56, 15]], ['H1', [46, 22]]], throw: [56, 15]},
+        ],
+    },
+    {
+        key: 'herd-hollywood-squares', field: {view: 'blank'},
+        start: [
+            ['cone', '', 51.5, 16.5], ['cone', '', 58.5, 16.5], ['cone', '', 58.5, 23.5], ['cone', '', 51.5, 23.5],
+            ['text', '7 m', 55, 14.6],
+            ['o', 'P', 50, 15],
+        ],
+        stages: [
+            {name: 'Z', notes: 'Z, C and X patterns between the cones. At each cone: chop, get low, plant the outside foot, explode.',
+             sharp: true, cuts: [['P', [58.5, 16.5], [51.5, 23.5], [58.5, 23.5]]]},
+            {name: 'C', notes: 'Technique before speed; then build up the pace.',
+             sharp: true, cuts: [['P', [51.5, 23.5], [51.5, 16.5], [58.5, 16.5]]]},
+            {name: 'X', notes: 'Both diagonals.',
+             sharp: true, cuts: [['P', [51.5, 23.5], [51.5, 16.5], [58.5, 23.5]]]},
+        ],
+    },
+    {
+        key: 'herd-zig-zag-cuts', field: {view: 'blank'},
+        start: [
+            ['cone', '', 45, 22], ['cone', '', 48.5, 18.4], ['cone', '', 52, 22], ['cone', '', 55.5, 18.4],
+            ['cone', '', 59, 22],
+            ['o', 'C', 42, 23], ['o', 'T', 66, 14],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Chop at each cone', notes: 'A chop stop at each cone and five or six hard steps between them.',
+             sharp: true, cuts: [['C', [45, 22], [48.5, 18.4], [52, 22], [55.5, 18.4], [59, 22]]]},
+            {name: 'Out of the last cone', notes: 'The thrower hits the cutter out of the last cone.',
+             cuts: [['C', [62, 25]]], throw: [62, 25]},
+        ],
+    },
+    {
+        key: 'herd-archery', field: {length: 40, width: 20, endzone: 0},
+        areas: [[12, 8, 4, 4, GOLD], [22, 8, 4, 4, GOLD], [32, 8, 4, 4, GOLD]],
+        start: [
+            ['cone', '', 14, 10], ['cone', '', 24, 10], ['cone', '', 34, 10],
+            ['text', '10 m', 14, 6], ['text', '20 m', 24, 6], ['text', '30 m', 34, 6],
+            ['o', 'T', 4, 10], ['o', 'R', 37, 16],
+            ['disc', 'T'], ['disc', '', 3, 13], ['disc', '', 5, 13],
+        ],
+        stages: [
+            {name: 'Three targets', notes: 'Throw at the cone targets at 10, 20 and 30 m: a point for landing in the hoop zone. Rotate throwers and retrievers. For hucks, Herd scores +2 caught in stride, +1 overthrown, 0 if the cutter has to wait.',
+             throw: [14.6, 10.6], throws: [[2, [24.4, 9.4]], [3, [20, 15], [34.6, 10.4]]]},
+        ],
+    },
+    {
+        key: 'herd-sideways-game', field: {length: 20, width: 30, endzone: 6, force: 'down'},
+        start: [
+            ['o', 'O1', 14, 15], ['o', 'O2', 12, 23], ['o', 'O3', 21, 9], ['o', 'O4', 20, 22],
+            ['d', 'O1', 15.9, 13.2], ['d', 'O2', 13.9, 24.8], ['d', 'O3', 20.4, 11.6], ['d', 'O4', 21.9, 23.8],
+            ['disc', 'O1'],
+        ],
+        stages: [
+            {name: 'Around break', notes: 'The pitch is wider than it is long, with an endzone along each sideline. Most throws are lateral, so the around break moves the disc forward.',
+             cuts: [['O3', [18, 4]], ['d:O3', [19.4, 6.4]]], throw: [[12, 8.5], [18, 4]]},
+            {name: 'Score', notes: '4v4 with a one-way force; teams score in the endzones on either side.',
+             cuts: [['O4', [28, 18]], ['d:O4', [26, 20.4]]], throw: [28, 18]},
+        ],
+    },
+    {
+        key: 'herd-christmas-tree-throwing-drill', field: {view: 'blank'},
+        start: [
+            ['cone', '', 64, 20], ['cone', '', 59, 16.5], ['cone', '', 59, 23.5], ['cone', '', 54, 13], ['cone', '', 54, 27],
+            ['o', 'T', 44, 20], ['o', 'C1', 67, 21.5], ['o', 'C2', 69.2, 23],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'First cone', notes: 'Cutters run to the cones of the tree in order; the thrower hits each cut in stride, leading them into space.',
+             cuts: [['C1', [59, 16.5], [53, 12.5]]], throw: [52.5, 12]},
+            {name: 'Disc back', notes: 'The disc comes back to the thrower as the next cutter sets off.',
+             cuts: [['C2', [60, 23.5]]], throw: [45.4, 19.4]},
+            {name: 'Next cone', notes: 'The next cutter takes the next cone and is led into space. Rotate throwers.',
+             cuts: [['C2', [53, 27.5]]], throw: [52.5, 28]},
+        ],
+    },
+    {
+        key: 'herd-drop-step-and-w-drill', field: {view: 'blank'},
+        start: [
+            ['cone', '', 47, 17], ['cone', '', 49.5, 21.5], ['cone', '', 52, 17], ['cone', '', 54.5, 21.5], ['cone', '', 57, 17],
+            ['d', 'D', 45, 15],
+        ],
+        stages: [
+            {name: 'The W', notes: 'Backpedal, drop step and open the hips at each cone, through a W of five cones about 5 m apart. Then defensive turning.',
+             sharp: true, cuts: [['D', [47, 17], [49.5, 21.5], [52, 17], [54.5, 21.5], [57, 17]]]},
+        ],
+    },
+    {
+        key: 'herd-space-hopper', field: SMALL,
+        areas: [[9, 2, 6, 6, GOLD], [21, 12, 6, 6, GOLD], [27, 2, 6, 5, GOLD], [14, 13, 5, 5, GOLD]],
+        start: [
+            ['o', 'O1', 10, 12], ['o', 'O2', 18, 8], ['o', 'O3', 24, 15], ['o', 'O4', 29, 9],
+            ['d', 'O1', 11.9, 10.2], ['d', 'O2', 20, 9.6], ['d', 'O3', 22.2, 16.8], ['d', 'O4', 30.6, 11],
+            ['disc', 'O1'],
+        ],
+        stages: [
+            {name: 'Into a zone', notes: 'A pass only counts if it is caught inside a zone of open space: move into space, not to the disc.',
+             cuts: [['O2', [12, 5]], ['d:O2', [14.4, 6.6]]], throw: [12, 5]},
+            {name: 'Next zone', notes: 'Move the zones between rounds.',
+             cuts: [['O4', [30, 4.5]], ['d:O4', [31, 7]]], throw: [30, 4.5]},
+        ],
+    },
+    {
+        key: 'herd-solving-sideline-traps', field: {...SMALL, force: 'down'},
+        start: [
+            ['o', 'T', 16, 18.8], ['o', 'R', 12, 13.5],
+            ['d', 'T', 17.9, 17], ['d', 'R', 13.8, 11.6],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Square up', notes: 'Trapped on the line: the thrower squares up to the middle of the pitch.'},
+            {name: 'Reset behind', notes: 'The reset comes behind the disc for the pass.',
+             cuts: [['R', [11.5, 17.5]], ['d:R', [13.4, 15.6]]], throw: [11.5, 17.5]},
+            {name: 'Bounce back', notes: 'The thrower moves off the line and gets it straight back. Then the double-team drill: two markers on the disc.',
+             cuts: [['T', [17, 14]], ['d:T', [18.6, 12]]], throw: [17, 14]},
+        ],
+    },
+    {
+        key: 'herd-break-to-a-point', field: {view: 'blank', force: 'down'},
+        start: [
+            ['cone', '', 55, 13], ['text', 'Break-side cone', 55, 10.8],
+            ['o', 'T', 45, 20], ['d', 'M', 46.9, 18.2], ['o', 'C1', 62, 23], ['o', 'C2', 64.6, 24], ['o', 'C3', 67.2, 25],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Break to the cone', notes: 'The cutter runs to the break-side cone and the thrower hits them in stride. Turnovers are fine: throw it.',
+             cuts: [['C1', [57, 18], [55.6, 14.4]]], throw: [[50, 12], [55.6, 14.4]]},
+            {name: 'Next cutter', notes: 'The next cutter goes as the first one catches; the disc comes back to the thrower and the first cutter rejoins the line.',
+             cuts: [['C2', [58, 20]]], throw: [45.6, 21.4], moves: [['C1', [67, 27]]]},
+            {name: 'Break again', notes: 'The thrower breaks to the cone again.',
+             cuts: [['C2', [56.4, 15.6]]], throw: [[50, 12], [56.4, 15.6]]},
+        ],
+    },
 ];
