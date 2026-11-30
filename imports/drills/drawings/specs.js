@@ -2245,4 +2245,315 @@ window.DRAWINGS = [
              throw: [[17, 24.3], [21.4, 18.6]]},
         ],
     },
+
+    // ---- Batch 7 ----
+    {
+        key: 'herd-windmill-pull-play', field: {...FULL, force: 'down'},
+        start: [
+            ['o', 'H1', 30, 18.5], ['o', 'H2', 27, 9], ['o', 'H3', 27, 28], ['o', 'C1', 44, 5],
+            ['o', 'C2', 44, 14], ['o', 'C3', 44, 23], ['o', 'C4', 44, 32],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Windmill under', notes: 'Off the pull, the cutters rotate through under cuts in a set order; the next cutter fills the space each one leaves.',
+             cuts: [['C2', [37, 14]]], moves: [['C1', [44, 12]]], throw: [37, 14]},
+            {name: 'Windmill away', notes: 'Then the windmill away: the next in the order goes deep. Add defence, then run it from a real pull.',
+             cuts: [['C3', [56, 24], [66, 26]]], throw: [66, 26]},
+        ],
+    },
+    {
+        key: 'herd-handler-weave', field: {...SMALL, force: 'down'},
+        start: [
+            ['text', 'Strike · Swing · Dump · Chill · Fill', 20, 1.8],
+            ['o', 'H1', 16, 10], ['o', 'H2', 12, 14.5], ['o', 'H3', 12, 5.5],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Dump', notes: 'Handlers weave around the disc, calling each role out loud as they take it: Strike, Swing, Dump, Chill, Fill. First the dump.',
+             cuts: [['H2', [11, 12]]], throw: [11, 12]},
+            {name: 'Swing and strike', notes: 'Then the swing, while the old thrower strikes upfield. Then 5v5 where a goal only counts after a dump and a swing. (The plan gives this in outline; check the full version in its source.)',
+             cuts: [['H3', [9, 6.5]], ['H1', [20, 7], [24, 6]]], throw: [9, 6.5]},
+        ],
+    },
+    {
+        key: 'herd-ho-game-with-3-lives', field: {length: 35, width: 30, endzone: 6, force: 'down'},
+        start: [
+            ['text', 'Three lives each', 23.5, 1.8],
+            ['o', 'H1', 14, 15], ['o', 'H2', 11, 23], ['o', 'C1', 25, 6], ['o', 'C2', 25, 15], ['o', 'C3', 25, 24],
+            ['d', 'H1', 15.9, 13.2], ['d', 'H2', 12.8, 24.8], ['d', 'C1', 23.6, 8], ['d', 'C2', 23.6, 17], ['d', 'C3', 23.6, 26],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Spacing', notes: 'Each team has three lives (turnovers) before the point ends.',
+             cuts: [['C2', [20, 17]], ['d:C2', [21.4, 19]]], throw: [20, 17]},
+            {name: 'Same lane costs a life', notes: 'Two cutters in the same lane cost a life. 7v7 round: two lives and stall 6.',
+             cuts: [['C1', [32, 6], [36, 10]], ['C3', [31, 13.5]]], throw: [36, 10]},
+        ],
+    },
+    {
+        key: 'herd-2v2-deep-space', field: {length: 50, width: 15, endzone: 0},
+        start: [
+            ['o', 'T', 5, 7.5], ['o', 'C1', 20, 5], ['o', 'C2', 22, 10.5],
+            ['d', 'C1', 22.4, 4.4], ['d', 'C2', 24.4, 10],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Stop the deep', notes: 'The defence stops the deep first: both defenders start goal-side.',
+             cuts: [['C1', [36, 5]], ['d:C1', [38.4, 5.4]]]},
+            {name: 'Then the under', notes: 'The under is what is left. Then Blocks Only, 5v5.',
+             cuts: [['C2', [15, 11]], ['d:C2', [17, 13]]], throw: [15, 11]},
+        ],
+    },
+    {
+        key: 'herd-battle-for-field-sense', field: {view: 'blank'},
+        start: [
+            ['cone', '', 47.5, 12.5], ['cone', '', 62.5, 12.5], ['cone', '', 62.5, 27.5], ['cone', '', 47.5, 27.5],
+            ['text', '15 m box', 55, 11],
+            ['o', 'R1', 50, 15], ['o', 'R2', 50, 25], ['d', 'R1', 51.8, 16.8], ['d', 'R2', 51.8, 23.2],
+        ],
+        stages: [
+            {name: 'The runners cross', notes: 'Two runners cross inside a 15 m box.',
+             cuts: [['R1', [60, 25]], ['R2', [60, 15]]]},
+            {name: 'Switch or stay', notes: 'The defenders decide whether to switch. Then the four-cut-point drill: steal looks without losing your player.',
+             moves: [['d:R1', [58.2, 16.8]], ['d:R2', [58.2, 23.2]]]},
+        ],
+    },
+    {
+        key: 'herd-3v2-game', field: {...SMALL, force: 'down'},
+        start: [
+            ['text', 'In a bib', 22, 11.6],
+            ['o', 'A1', 14, 10], ['o', 'A2', 22, 5.5], ['o', 'BB', 22, 14],
+            ['d', 'A1', 15.9, 8.2], ['d', 'A2', 23.4, 7.6],
+            ['disc', 'A1'],
+        ],
+        stages: [
+            {name: 'Perpetual attacker', notes: 'Three attack, two defend. The player in the bib stays on offence all the time, so the defenders have to talk and switch.',
+             cuts: [['BB', [27, 16]]], throw: [27, 16]},
+            {name: 'Switch', notes: 'The defence scores for a stall or a turnover. Rotate the bib every few points.',
+             moves: [['d:A2', [28.6, 14.2]], ['d:A1', [20.4, 8]]]},
+        ],
+    },
+    {
+        key: 'herd-picking-up-players', field: {view: 'blank'},
+        areas: [[48, 11, 9, 8, LANE], [48, 21, 9, 8, LANE]],
+        start: [
+            ['o', 'A1', 64, 13], ['o', 'A2', 64, 27], ['d', 'D1', 52.5, 15], ['d', 'D2', 52.5, 25],
+        ],
+        stages: [
+            {name: 'Through your area', notes: 'Defenders hold an area each; attackers move through them, and each defender picks up the player in their area.',
+             cuts: [['A1', [52, 13], [44, 14]], ['D1', [50, 15], [45, 16]]]},
+            {name: 'Sideways on', notes: 'Then with a sideways body position, so you can see the disc as well. (The plan gives this in outline; check the full version in its source.)',
+             cuts: [['A2', [52, 27], [44, 26]], ['D2', [50, 25], [45, 24]]]},
+        ],
+    },
+    {
+        key: 'herd-circle-throwing', field: {view: 'blank'},
+        start: [
+            ['o', 'T1', 63, 20], ['o', 'T2', 59, 26.9], ['o', 'T3', 51, 26.9], ['o', 'T4', 47, 20], ['o', 'T5', 51, 13.1],
+            ['o', 'T6', 59, 13.1],
+            ['d', 'X1', 55, 20], ['d', 'X2', 55, 11.6], ['d', 'X3', 55, 28.4],
+            ['disc', 'T1'],
+        ],
+        stages: [
+            {name: 'Past one', notes: 'Throwers in a big circle; each must hit the player opposite, past a defender inside the circle.',
+             throw: [[55, 16.2], [47.6, 19.6]]},
+            {name: 'Past three', notes: 'Then two, then three defenders inside.',
+             moves: [['X2', [55, 16.4]], ['X3', [55, 23.6]]], throw: [[55, 26], [62.4, 20.4]]},
+        ],
+    },
+    {
+        key: 'herd-endzone-setup-and-endzone-play', field: {...FULL, view: 'endzone', force: 'down'},
+        start: [
+            ['o', 'H1', 72, 18.5], ['o', 'H2', 66, 26], ['o', 'H3', 68, 10], ['o', 'C1', 78, 12],
+            ['o', 'C2', 80, 24], ['o', 'C3', 76, 30], ['o', 'C4', 82, 7],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Set up fast', notes: 'The disc is dropped near the endzone and the new offence sets up the endzone stack at once.',
+             moves: [['C1', [86, 18.5]], ['C2', [90, 18.5]], ['C3', [94, 18.5]], ['C4', [98, 18.5]], ['H2', [73, 26]], ['H3', [70, 11]]]},
+            {name: '"Spread"', notes: 'Then 4v4 from 10 m (aim: 4 out of 5) and 7v7 "Spread" reps: three handlers dominate at the front, four spread across the back, against a defence told to poach.',
+             moves: [['C1', [97, 5]], ['C2', [97, 14]], ['C3', [97, 23]], ['C4', [97, 32]], ['H2', [74, 25]], ['H3', [74, 12]]],
+             cuts: [['H1', [77, 18.5]]]},
+        ],
+    },
+    {
+        key: 'herd-retention-game', field: {...FULL, force: 'down'},
+        start: [
+            ['o', 'H1', 36, 18.5], ['o', 'H2', 32, 25], ['o', 'H3', 32, 11], ['o', 'C1', 46, 18.5],
+            ['o', 'C2', 50, 18.5], ['o', 'C3', 54, 18.5], ['o', 'C4', 58, 18.5],
+            ['d', 'H1', 37.9, 16.7], ['d', 'H2', 33.9, 26.8], ['d', 'H3', 33.8, 9.2], ['d', 'C1', 45.6, 21.1],
+            ['d', 'C2', 49.6, 21.1], ['d', 'C3', 53.6, 21.1], ['d', 'C4', 57.6, 21.1],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Only to the free player', notes: 'O4 is covered; O6 is free. A throw to a covered player scores a point for the defence even if it is caught.',
+             cuts: [['C1', [42, 27]], ['d:C1', [42.6, 25]], ['C3', [48, 11]], ['d:C3', [51, 13.6]]], throw: [48, 11]},
+            {name: 'Keep it', notes: 'A goal without a turnover scores 2.'},
+        ],
+    },
+    {
+        key: 'herd-escape-game', field: {...FULL, force: 'down'},
+        start: [
+            ['text', 'Scouting card: poach', 47, 2.4],
+            ['o', 'H1', 36, 18.5], ['o', 'H2', 32, 25], ['o', 'H3', 32, 11], ['o', 'C1', 46, 18.5],
+            ['o', 'C2', 50, 18.5], ['o', 'C3', 54, 18.5], ['o', 'C4', 58, 18.5],
+            ['d', 'H1', 37.9, 16.7], ['d', 'H2', 33.9, 26.8], ['d', 'H3', 33.8, 9.2], ['d', 'C1', 45.6, 21.1],
+            ['d', 'C2', 49.6, 21.1], ['d', 'C3', 53.6, 21.1], ['d', 'C4', 57.6, 21.1],
+            ['disc', 'H1'],
+        ],
+        stages: [
+            {name: 'Their look', notes: 'The defence plays the looks from the scouting cards: poaches, junk, a zone. Here, a poach in the lane.',
+             moves: [['d:C3', [42, 24]]]},
+            {name: 'Escape it', notes: 'The offence escapes the look: the poached player is free. A score without a turnover counts double.',
+             cuts: [['C3', [62, 22], [70, 24]]], throw: [70, 24]},
+        ],
+    },
+    {
+        key: 'herd-piggy-in-the-middle', field: {view: 'blank'},
+        start: [
+            ['o', 'T1', 50, 20], ['o', 'T2', 60, 20], ['d', 'M', 51.9, 18.4],
+            ['disc', 'T1'],
+        ],
+        stages: [
+            {name: 'Pass', notes: 'Two throwers 10 m apart, the marker between them.',
+             throw: [59.4, 20.4], moves: [['M', [58.1, 18.4]]]},
+            {name: 'Mark the catch', notes: 'The marker shuffles to mark each catch and tries to block. A block swaps the marker with the thrower.',
+             throw: [50.6, 20.4], moves: [['M', [51.9, 18.4]]]},
+        ],
+    },
+    {
+        key: 'herd-four-person-break-force', field: {view: 'blank', force: 'down'},
+        start: [
+            ['o', 'T', 46, 20], ['d', 'M', 47.9, 18.2], ['o', 'R1', 59, 26], ['o', 'R2', 59, 14],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Choose the break', notes: 'Thrower, marker and two receivers, one on each side. The marker forces one way and the thrower chooses: here the break. Then break force elimination: marks lose a life for each break they give up.',
+             cuts: [['R2', [57, 15]]], throw: [[50, 12], [57, 15]]},
+        ],
+    },
+    {
+        key: 'herd-three-person-break-force', field: {view: 'blank', force: 'down'},
+        start: [
+            ['o', 'T', 46, 20], ['d', 'M', 47.9, 18.2], ['o', 'R', 59, 20],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Break the mark', notes: 'The marker sets a one-way force; the thrower breaks it, around or inside, to the receiver 10-15 m away. 1s stall 4, 2s stall 7. Rotate after five throws.',
+             cuts: [['R', [58, 15.5]]], throw: [[50, 12], [58, 15.5]]},
+        ],
+    },
+    {
+        key: 'herd-heads-on-drill', field: {view: 'blank'},
+        start: [
+            ['o', 'T', 46, 20], ['o', 'R1', 63, 20], ['o', 'R2', 65.6, 20], ['o', 'R3', 68.2, 20],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Heads-on', notes: 'Receivers sprint straight at the thrower and catch heads-on. Count clean catches and compare with week 1\'s test; then the square drill, catching on the move.',
+             cuts: [['R1', [52, 20]]], throw: [52.6, 20]},
+        ],
+    },
+    {
+        key: 'herd-shuttle-throw', field: {view: 'blank'},
+        start: [
+            ['o', 'A1', 48, 20], ['o', 'A2', 45.4, 20], ['o', 'B1', 61, 20], ['o', 'B2', 63.6, 20],
+            ['disc', 'A1'],
+        ],
+        stages: [
+            {name: 'Throw and follow', notes: 'Throw to the front of the opposite line, then sprint to the back of that line.',
+             throw: [60.4, 20], cuts: [['A1', [55, 23.5], [66.2, 22]]]},
+            {name: 'Keep it moving', notes: 'And back the other way. Add a second disc when it flows.',
+             throw: [46, 20], cuts: [['B1', [55, 16.5], [42.8, 18]]]},
+        ],
+    },
+    {
+        key: 'herd-star-drill', field: {view: 'blank'},
+        start: [
+            ['cone', '', 55, 14.5], ['cone', '', 60.2, 18.3], ['cone', '', 58.2, 24.4], ['cone', '', 51.8, 24.4], ['cone', '', 49.8, 18.3],
+            ['o', 'P', 65, 20], ['d', 'D', 55, 20],
+        ],
+        stages: [
+            {name: 'To the call', notes: 'A star of cones around the defender; the partner calls or points to a cone (with a tennis ball), and the defender reacts to it and back.',
+             cuts: [['D', [57.8, 23.4]]]},
+            {name: 'Back and again', notes: 'Back to the middle, ready for the next call. Then reactive marking: marks react to a point, a voice or a fake. (The plan gives this in outline; check the full version in its source.)',
+             cuts: [['D', [55, 20]]]},
+        ],
+    },
+    {
+        key: 'herd-zig-zag-and-tunnel-drills', field: {view: 'blank'},
+        start: [
+            ['cone', '', 46, 23], ['cone', '', 50, 17], ['cone', '', 54, 23], ['cone', '', 58, 17], ['cone', '', 62, 23],
+            ['o', 'C', 43, 23], ['d', 'D', 43, 19.8],
+        ],
+        stages: [
+            {name: 'Zig-zag', notes: 'The defender stays with a cutter who changes direction at each cone.',
+             sharp: true, cuts: [['C', [46, 23], [50, 17], [54, 23], [58, 17], [62, 23]],
+                                 ['D', [46.6, 20.2], [50.4, 14.4], [54.6, 20.2], [58.4, 14.4], [62.6, 20.2]]]},
+            {name: 'Then the tunnel', notes: 'Then the tunnel: keep position on a cutter running a narrow lane. Then Blocks Only, 5v5, where any touch by the defence counts. (The plan gives this in outline; check the full version in its source.)'},
+        ],
+    },
+    {
+        key: 'herd-chop-stop-progression', field: {view: 'blank'},
+        start: [
+            ['cone', '', 45, 14], ['cone', '', 55, 14], ['cone', '', 45, 20], ['cone', '', 55, 20], ['cone', '', 45, 26], ['cone', '', 55, 26],
+            ['text', '10 m', 50, 11.6],
+            ['o', 'P1', 43.4, 14], ['o', 'P2', 43.4, 20], ['o', 'P3', 43.4, 26],
+        ],
+        stages: [
+            {name: 'Chop stop', notes: 'Walk, jog, then sprint into a chop stop and plant at the cone, without a hard plant on one leg.',
+             cuts: [['P1', [54, 14]], ['P2', [54, 20]], ['P3', [54, 26]]]},
+            {name: 'Then lateral', notes: 'Then the hockey stop, then a 5-10 lateral.',
+             sharp: true, cuts: [['P2', [54, 23], [54, 17]]]},
+        ],
+    },
+    {
+        key: 'herd-buffering', field: {view: 'blank'},
+        areas: [[45, 15, 22, 10, LANE]],
+        start: [
+            ['text', '10 m lane', 56, 13.4],
+            ['o', 'C', 47, 21], ['d', 'D', 49.4, 19],
+        ],
+        stages: [
+            {name: 'Keep the string', notes: 'The cutter jogs, then runs at full pace through the lane; the defender keeps the "string from belly button to belly button" between them. Then the diamond drill. (The plan gives this in outline; check the full version in its source.)',
+             cuts: [['C', [52, 17], [57, 23], [63, 17]], ['D', [54.4, 15.6], [59, 21], [65, 16.6]]]},
+        ],
+    },
+    {
+        key: 'herd-updog', field: {view: 'blank'},
+        start: [
+            ['text', 'Offence: catch 1. Defence: block 1, catch 2.', 55, 28.4],
+            ['o', 'T', 46, 22], ['o', 'A', 52, 16], ['d', 'D', 54, 17.6],
+            ['o', 'A2', 47, 12], ['o', 'A3', 44.4, 12], ['d', 'D2', 47, 15.4], ['d', 'D3', 44.4, 15.4],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Up it goes', notes: 'A thrower puts up a high disc; one attacker and one defender contest it. Teams take turns on offence and defence.',
+             cuts: [['A', [60, 14]], ['D', [61, 16.4]]], throw: [[53, 12.5], [60, 14]]},
+        ],
+    },
+    {
+        key: 'herd-first-to-disc', field: {view: 'blank'},
+        start: [
+            ['text', 'Coach', 46, 17.4],
+            ['o', 'P1', 47.4, 22.6], ['d', 'P2', 47.4, 25.2],
+            ['disc', '', 46, 20],
+        ],
+        stages: [
+            {name: 'The race', notes: 'Two players start side by side next to the coach. The coach throws into space; both chase. The first to catch scores for their side; the other tries to block.',
+             cuts: [['P1', [62, 15]], ['P2', [63.4, 17]]], throw: [[54, 12], [62, 15]]},
+        ],
+    },
+    {
+        key: 'herd-finding-dump-spaces', field: {view: 'blank', force: 'down'},
+        start: [
+            ['o', 'T', 54, 20], ['d', 'M', 55.9, 18.2], ['o', 'R', 58, 25], ['d', 'R', 59.8, 26.8],
+            ['disc', 'T'],
+        ],
+        stages: [
+            {name: 'Set up the dump', notes: 'The marker picks a force at the check; the dump has 3 seconds to set up behind the disc on the open side.',
+             cuts: [['R', [52, 25], [49.5, 23.5]], ['d:R', [51.4, 26.4]]], throw: [49.5, 23.5]},
+            {name: 'Play it out', notes: 'Play the reset out; rotate.'},
+        ],
+    },
 ];
