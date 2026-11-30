@@ -14,6 +14,7 @@ fabric.min.js is fabric 5.3.0 (what the editor loads from the CDN), e.g. from
 import base64
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
@@ -49,6 +50,13 @@ def render(fabric_path, keys=None):
     return drawings
 
 
+def stable_ids(svg):
+    """fabric numbers SVG filter ids across the whole run, so adding a drawing
+    would change every later one; number them within each drawing instead."""
+    ids = {}
+    return re.sub(r'SVGID_\d+', lambda m: ids.setdefault(m.group(0), f'SVGID_{len(ids) + 1}'), svg)
+
+
 def main(argv):
     previews = None
     if '--previews' in argv:
@@ -67,6 +75,8 @@ def main(argv):
     by_id = {d['external_id']: (path, d) for path, data in libraries.items() for d in data['drills']}
     changed = set()
     for key, drawing in drawings.items():
+        for image in drawing['images']:
+            image['svg'] = stable_ids(image['svg'])
         if key not in by_id:
             sys.exit(f'{key}: no drill with that external_id')
         out = os.path.join(DRAWINGS, f'{key}.json')
