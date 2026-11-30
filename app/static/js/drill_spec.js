@@ -25,7 +25,9 @@
 //                                            (through a bend for a curve)
 //             throws: [[n, [x, y], ...]]     the same for disc n (1 = the
 //                                            first in start), when several
-//                                            discs are in play}]
+//                                            discs are in play
+//             sharp: true                    straight lines between the bends
+//                                            (footwork patterns), not curves}]
 // A cut's label is the player's; for a defender with the same label as an
 // attacker, write d:LABEL.
 //
@@ -163,8 +165,8 @@
             const id = byLabel[label] || byLabel['d:' + label];
             return objects.find(o => o.herdId === id);
         };
-        const line = (from, points, style) => {
-            const l = new DD.HerdLine({points: [], lineStyle: style, smooth: points.length > 2, arrow: true,
+        const line = (from, points, style, sharp) => {
+            const l = new DD.HerdLine({points: [], lineStyle: style, smooth: !sharp && points.length > 2, arrow: true,
                 herdFrom: from.herdId, delay: style === 'throw' ? 0.5 : 0, herdId: newId()});
             l.setAbsolutePoints(points.map(p => new fabric.Point(p.x, p.y)));
             return plain(l);
@@ -177,7 +179,7 @@
                 (list || []).forEach(([label, ...pts]) => {
                     const o = find(label);
                     if (!o) throw new Error(`${spec.key}: no ${label}`);
-                    arrows.push(line(o, [{x: o.left, y: o.top}, ...pts.map(([x, y]) => at(x, y))], style));
+                    arrows.push(line(o, [{x: o.left, y: o.top}, ...pts.map(([x, y]) => at(x, y))], style, s.sharp));
                 });
             });
             const throws = (s.throws || []).slice();
@@ -187,7 +189,10 @@
                 if (!disc) throw new Error(`${spec.key}: a throw but no disc ${n}`);
                 arrows.push(line(disc, [{x: disc.left, y: disc.top}, ...pts.map(([x, y]) => at(x, y))], 'throw'));
             });
-            const stageObjects = [...objects, ...arrows];
+            // Arrows under the players and cones (as the editor layers them),
+            // so they come out from beneath them and never cover a label
+            const areas = objects.filter(o => o.herdType === 'area');
+            const stageObjects = [...areas, ...arrows, ...objects.filter(o => o.herdType !== 'area')];
             stages.push({name: s.name, notes: relabelText(s.notes || '', shown), objects: stageObjects});
             objects = DD.nextStageObjects(stageObjects);
         }
