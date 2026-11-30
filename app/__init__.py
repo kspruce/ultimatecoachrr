@@ -387,7 +387,9 @@ def create_app(config_class=Config):
         if req.method in ('GET', 'HEAD', 'OPTIONS'):
             return None
         # Allow the logout POST (CSRF-protected form submit)
-        if req.endpoint in ('auth.logout', 'auth.login', 'auth.demo_login'):
+        # (and the browser's own CSP reports, which would otherwise leave a
+        # "changes cannot be saved" warning on the next page)
+        if req.endpoint in ('auth.logout', 'auth.login', 'auth.demo_login', 'main.csp_report'):
             return None
         # Player view only changes what this login sees, never the team's data
         if req.blueprint == 'player_view':
