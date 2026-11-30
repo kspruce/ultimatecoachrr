@@ -22,14 +22,70 @@
 //             moves: [[label, [x, y], ...]]  a jog, shuffle or reposition
 //                                            (dotted)
 //             throw: [x, y] or [[x, y], [x, y]]  where the disc is caught
-//                                            (through a bend for a curve)}]
+//                                            (through a bend for a curve)
+//             throws: [[n, [x, y], ...]]     the same for disc n (1 = the
+//                                            first in start), when several
+//                                            discs are in play}]
 // A cut's label is the player's; for a defender with the same label as an
 // attacker, write d:LABEL.
+//
+// The labels in a spec are for writing it (H1, C2, M for the marker...). The
+// drawing labels players the way the editor does: attackers O1, O2... in the
+// order of `start`, and each defender D with the number of the attacker they
+// mark: the attacker with the same label, or else the nearest attacker within
+// 3 m. Defenders marking nobody (poachers, zones, cups) take the numbers after
+// the attackers' (from D1 if nobody is marked). With `zone: true` the
+// defenders mark spaces, not players, and are numbered D1, D2... in order.
+// In notes and text, a spec label
+// of two or more characters is replaced by its drawing label; write a
+// one-letter label as {A}.
 (function () {
+    function drawingLabels(spec) {
+        const players = spec.start.filter(s => s[0] === 'o' || s[0] === 'd');
+        const offence = players.filter(s => s[0] === 'o');
+        const number = {};
+        offence.forEach((s, i) => { number[s[1]] = i + 1; });
+        const map = {};
+        offence.forEach(s => { map['o:' + s[1]] = 'O' + number[s[1]]; });
+        const taken = new Set();
+        const defence = players.filter(s => s[0] === 'd');
+        const marks = {};
+        defence.forEach(s => {
+            if (!spec.zone && number[s[1]]) { marks[s[1]] = number[s[1]]; taken.add(number[s[1]]); }
+        });
+        defence.forEach(s => {
+            if (spec.zone || marks[s[1]]) return;
+            let best = null;
+            offence.forEach(o => {
+                const d = Math.hypot(o[2] - s[2], o[3] - s[3]);
+                if (d <= 3 && !taken.has(number[o[1]]) && (!best || d < best.d)) best = {d, n: number[o[1]]};
+            });
+            if (best) { marks[s[1]] = best.n; taken.add(best.n); }
+        });
+        let next = taken.size ? offence.length : 0;
+        defence.forEach(s => { map['d:' + s[1]] = 'D' + (marks[s[1]] || ++next); });
+        return map;
+    }
+
+    // Spec labels in notes and text -> drawing labels
+    function relabelText(text, map) {
+        if (!text) return text;
+        const byName = {};
+        Object.keys(map).forEach(k => {
+            const name = k.slice(2);
+            if (!byName[name] || k.startsWith('o:')) byName[name] = map[k];
+        });
+        text = text.replace(/\{(\w+)\}/g, (m, name) => byName[name] || m);
+        const names = Object.keys(byName).filter(n => n.length > 1).sort((a, b) => b.length - a.length);
+        if (!names.length) return text;
+        return text.replace(new RegExp(`\\b(${names.join('|')})\\b`, 'g'), m => byName[m]);
+    }
+
     window.buildDrawing = async function (spec) {
         const DD = window.DrillDiagram;
         const Y = DD.PX_PER_YARD;
         const field = DD.withDefaults(spec.field);
+        const shown = drawingLabels(spec);
         let n = 0;
         const newId = () => `${spec.key}-${++n}`;
         const at = (x, y) => ({x: x * Y, y: y * Y});
@@ -69,11 +125,11 @@
                     stroke: '#7a3e00', strokeWidth: 1, originX: 'center', originY: 'center',
                     herdType: 'cone', herdId: newId()});
             } else if (type === 'text') {
-                o = new fabric.IText(label, {left: p.x, top: p.y, fontSize: 14, fill: '#ffffff',
+                o = new fabric.IText(relabelText(label, shown), {left: p.x, top: p.y, fontSize: 14, fill: '#ffffff',
                     fontFamily: 'Arial', fontWeight: 'bold', originX: 'center', originY: 'center',
                     herdType: 'text', shadow: 'rgba(0,0,0,0.6) 1px 1px 2px', herdId: newId()});
             } else if (type === 'o' || type === 'd') {
-                o = player(type === 'o' ? 'player-o' : 'player-d', label, p.x, p.y);
+                o = player(type === 'o' ? 'player-o' : 'player-d', shown[type + ':' + label], p.x, p.y);
             } else {
                 throw new Error(`${spec.key}: unknown type ${type}`);
             }
@@ -97,7 +153,8 @@
                 stroke: '#000', strokeWidth: 2, originX: 'center', originY: 'center', herdType: 'disc',
                 herdId: newId()});
             objects.push(plain(disc));
-            if (i === 0) byLabel.disc = objects[objects.length - 1].herdId;
+            byLabel['disc' + (i + 1)] = objects[objects.length - 1].herdId;
+            if (i === 0) byLabel.disc = byLabel.disc1;
         });
 
         const find = label => {
@@ -123,14 +180,15 @@
                     arrows.push(line(o, [{x: o.left, y: o.top}, ...pts.map(([x, y]) => at(x, y))], style));
                 });
             });
-            if (s.throw) {
-                const disc = objects.find(o => o.herdId === byLabel.disc);
-                if (!disc) throw new Error(`${spec.key}: a throw but no disc`);
-                const pts = Array.isArray(s.throw[0]) ? s.throw : [s.throw];
+            const throws = (s.throws || []).slice();
+            if (s.throw) throws.unshift([1, ...(Array.isArray(s.throw[0]) ? s.throw : [s.throw])]);
+            throws.forEach(([n, ...pts]) => {
+                const disc = objects.find(o => o.herdId === byLabel['disc' + n]);
+                if (!disc) throw new Error(`${spec.key}: a throw but no disc ${n}`);
                 arrows.push(line(disc, [{x: disc.left, y: disc.top}, ...pts.map(([x, y]) => at(x, y))], 'throw'));
-            }
+            });
             const stageObjects = [...objects, ...arrows];
-            stages.push({name: s.name, notes: s.notes || '', objects: stageObjects});
+            stages.push({name: s.name, notes: relabelText(s.notes || '', shown), objects: stageObjects});
             objects = DD.nextStageObjects(stageObjects);
         }
         const editor = {version: 2, field, stages};

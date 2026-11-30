@@ -67,7 +67,10 @@ drill page.
 The drawings are written as short specs in `imports/drills/drawings/specs.js`
 (players, defenders, cones, text, shaded zones and lanes, and per stage the
 cuts, moves and throws; the format is described in
-`app/static/js/drill_spec.js`). `imports/drills/tools/build_drawings.py` draws
+`app/static/js/drill_spec.js`). Players are labelled as the editor labels
+them: attackers O1, O2..., and each defender D with the number of the attacker
+they mark (zone defenders D1, D2... in order).
+`imports/drills/tools/build_drawings.py` draws
 them with the site's own drawing code in headless Chromium, writes
 `drawings/<external_id>.json` and adds `"drawing"` to the drill:
 
