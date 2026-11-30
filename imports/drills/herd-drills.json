@@ -2196,7 +2196,8 @@
    "recommended_duration": 15,
    "min_players": 4,
    "max_players": 20,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-field-assessment-drill.json"
   },
   {
    "external_id": "herd-defensive-positioning-drill",
@@ -2223,7 +2224,8 @@
    "recommended_duration": 20,
    "min_players": 2,
    "max_players": 40,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-throws-against-a-trap.json"
   },
   {
    "external_id": "herd-quickly-setting-up-the-dump",
@@ -2264,7 +2266,8 @@
    "recommended_duration": 20,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-vert-on-the-sideline.json"
   },
   {
    "external_id": "herd-five-pass-game",
@@ -2277,7 +2280,8 @@
    "recommended_duration": 15,
    "min_players": 6,
    "max_players": 12,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-five-pass-game.json"
   },
   {
    "external_id": "herd-positioning-the-vertical-stack",
@@ -2290,7 +2294,8 @@
    "recommended_duration": 20,
    "min_players": 7,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-positioning-the-vertical-stack.json"
   },
   {
    "external_id": "herd-fast-break-game",
@@ -2303,7 +2308,8 @@
    "recommended_duration": 20,
    "min_players": 8,
    "max_players": 10,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-fast-break-game.json"
   },
   {
    "external_id": "herd-endzone-setup-and-endzone-play",
@@ -2371,7 +2377,8 @@
    "recommended_duration": 20,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "advanced"
+   "skill_level": "advanced",
+   "drawing": "drawings/herd-pull-play-into-system.json"
   },
   {
    "external_id": "herd-string",
@@ -2384,7 +2391,8 @@
    "recommended_duration": 15,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-string.json"
   },
   {
    "external_id": "herd-endzone-basics",
@@ -2411,7 +2419,8 @@
    "recommended_duration": 15,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "advanced"
+   "skill_level": "advanced",
+   "drawing": "drawings/herd-zone-with-a-crumble-call.json"
   },
   {
    "external_id": "herd-disruptive-poach",
@@ -2424,7 +2433,8 @@
    "recommended_duration": 15,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-disruptive-poach.json"
   },
   {
    "external_id": "herd-boxing-out-and-finding-the-body",
@@ -2437,7 +2447,8 @@
    "recommended_duration": 20,
    "min_players": 3,
    "max_players": 30,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-boxing-out-and-finding-the-body.json"
   },
   {
    "external_id": "herd-pulls-in-wind",
@@ -2491,7 +2502,8 @@
    "recommended_duration": 20,
    "min_players": 6,
    "max_players": 8,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-mini-3v3-with-a-controller.json"
   },
   {
    "external_id": "herd-endzone-from-10-m",
@@ -2628,7 +2640,8 @@
    "recommended_duration": 20,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-line-trap-game.json"
   },
   {
    "external_id": "herd-upwind-downwind-game",
@@ -2641,7 +2654,8 @@
    "recommended_duration": 20,
    "min_players": 10,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-upwind-downwind-game.json"
   },
   {
    "external_id": "herd-safe-vert-in-wind",
@@ -2654,7 +2668,8 @@
    "recommended_duration": 15,
    "min_players": 7,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-safe-vert-in-wind.json"
   },
   {
    "external_id": "herd-pulling-game",
@@ -2681,7 +2696,8 @@
    "recommended_duration": 15,
    "min_players": 9,
    "max_players": 14,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-pull-chase-and-first-pass-defence.json"
   },
   {
    "external_id": "herd-throw-and-go-pairs",
@@ -2707,7 +2723,8 @@
    "recommended_duration": 20,
    "min_players": 6,
    "max_players": 12,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-3v3-possession.json"
   },
   {
    "external_id": "herd-box-give-and-go",
@@ -2720,7 +2737,8 @@
    "recommended_duration": 15,
    "min_players": 3,
    "max_players": 15,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-box-give-and-go.json"
   },
   {
    "external_id": "herd-two-on-two-with-switching",
@@ -2747,7 +2765,8 @@
    "recommended_duration": 15,
    "min_players": 4,
    "max_players": 20,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-random-calls.json"
   },
   {
    "external_id": "herd-bull-zone-the-bulls-role-in-pairs",
@@ -2774,7 +2793,8 @@
    "recommended_duration": 30,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "advanced"
+   "skill_level": "advanced",
+   "drawing": "drawings/herd-zone-blocks.json"
   },
   {
    "external_id": "herd-poaching-footwork-in-pairs",
@@ -2801,7 +2821,8 @@
    "recommended_duration": 15,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "beginner"
+   "skill_level": "beginner",
+   "drawing": "drawings/herd-poaching-as-a-team.json"
   },
   {
    "external_id": "herd-minimum-time-game",
@@ -2841,7 +2862,8 @@
    "recommended_duration": 20,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "advanced"
+   "skill_level": "advanced",
+   "drawing": "drawings/herd-deep-cutters-drag-the-deep-defenders.json"
   },
   {
    "external_id": "herd-zone-offence-over-the-top",
@@ -2854,7 +2876,8 @@
    "recommended_duration": 30,
    "min_players": 14,
    "max_players": 14,
-   "skill_level": "advanced"
+   "skill_level": "advanced",
+   "drawing": "drawings/herd-zone-offence-over-the-top.json"
   },
   {
    "external_id": "herd-3h-shape-walk-through",
@@ -2867,7 +2890,8 @@
    "recommended_duration": 15,
    "min_players": 7,
    "max_players": 14,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-3h-shape-walk-through.json"
   },
   {
    "external_id": "herd-3h-against-person-d",
@@ -2880,7 +2904,8 @@
    "recommended_duration": 20,
    "min_players": 10,
    "max_players": 14,
-   "skill_level": "intermediate"
+   "skill_level": "intermediate",
+   "drawing": "drawings/herd-3h-against-person-d.json"
   },
   {
    "external_id": "herd-1s-v-2s-with-handicaps",
