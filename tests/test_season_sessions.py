@@ -352,9 +352,9 @@ def _import_drill_file(team_id, name):
     import json
     import os
     from app.utils.season_import import import_season
-    path = os.path.join(os.path.dirname(__file__), '..', 'imports', 'drills', name)
-    with open(path) as f:
-        return import_season(json.load(f), None, team_id)
+    folder = os.path.join(os.path.dirname(__file__), '..', 'imports', 'drills')
+    with open(os.path.join(folder, name)) as f:
+        return import_season(json.load(f), folder, team_id)  # drawings/ is in the folder
 
 
 @needs_export

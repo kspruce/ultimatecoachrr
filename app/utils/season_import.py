@@ -3,7 +3,9 @@ from a "herd-session-v1" JSON file. Used by `flask import-season`.
 
 The import is an upsert keyed on external_id (per team):
   1. SavedDrills (drills, then cards) are created or updated, and each drill's
-     diagrams are rebuilt if the files or their labels changed.
+     diagrams are rebuilt if the files or their labels changed. A drill's
+     `drawing` (made in, or for, the drill editor) becomes its editor
+     diagrams, unless a coach has since redrawn it on the site.
   2. SessionPlans are created or updated.
   3. Each imported session's components are rebuilt, in order, if they changed.
 
@@ -43,6 +45,10 @@ SESSION_LIMITS = {'external_id': 100, 'title': 100, 'season': 20, 'phase_name': 
                   'location': 100, 'focus_area': 100}
 COMPONENT_LIMITS = {'title': 100, 'focus_area': 100}
 DIAGRAM_LIMITS = {'caption': 255, 'step_label': 100, 'source': 100}
+# Marks editor diagrams that came from a `drawing` file. Saving the drawing in
+# the drill editor sets its own source, so a re-import can tell a coach's
+# redrawing (kept) from its own earlier import (updated).
+IMPORTED_DRAWING = 'Imported drawing'
 
 
 class SeasonImportError(Exception):
@@ -59,7 +65,7 @@ class ImportSummary:
 
     def record(self, kind, status, label):
         self.counts.setdefault(kind, {'created': 0, 'updated': 0, 'unchanged': 0})
-        self.counts[kind][status] += 1
+        self.counts[kind][status] = self.counts[kind].get(status, 0) + 1
         if status != 'unchanged':
             self.lines.append(f'{status:>9}  {kind:<10} {label}')
 
@@ -68,7 +74,8 @@ class ImportSummary:
         out.extend(self.lines)
         for kind, c in self.counts.items():
             out.append(f"{kind}: {c['created']} created, {c['updated']} updated, "
-                       f"{c['unchanged']} unchanged")
+                       f"{c['unchanged']} unchanged"
+                       + (f", {c['kept']} kept (redrawn on the site)" if c.get('kept') else ''))
         return '\n'.join(out)
 
 
@@ -112,8 +119,8 @@ def _optional_int(value, where, errors, key):
     return value
 
 
-def _load_file(images_dir, rel_path, where, errors, svg=False):
-    """Read and check one diagram file. Returns (bytes, mime) or None."""
+def _resolve(images_dir, rel_path, where, errors):
+    """The full path of a file named in the season file, or None."""
     if not isinstance(rel_path, str) or not rel_path:
         errors.append(f'{where}: file path missing')
         return None
@@ -127,6 +134,14 @@ def _load_file(images_dir, rel_path, where, errors, svg=False):
         return None
     if not os.path.isfile(path):
         errors.append(f'{where}: file not found: {rel_path}')
+        return None
+    return path
+
+
+def _load_file(images_dir, rel_path, where, errors, svg=False):
+    """Read and check one diagram file. Returns (bytes, mime) or None."""
+    path = _resolve(images_dir, rel_path, where, errors)
+    if path is None:
         return None
     ext = os.path.splitext(path)[1].lower()
     if svg:
@@ -161,6 +176,77 @@ def _load_file(images_dir, rel_path, where, errors, svg=False):
             errors.append(f'{where}: {rel_path} is not a readable image')
             return None
     return data, mime
+
+
+def _load_drawing(images_dir, rel_path, where, errors):
+    """Read and check a drawing file: the drill editor's drawing and a PNG and
+    SVG of each stage, as imports/drills/tools/build_drawings.py writes it:
+
+        {"editor": {"version": 2, "field": {...}, "stages": [{name, notes, objects}]},
+         "images": [{"png": "<base64>", "svg": "<svg ...>"}, ...]}
+
+    Returns the rows to store (one per stage), or None."""
+    from app.utils.editor_diagrams import MAX_EDITOR_PNG, MAX_EDITOR_STAGES, MAX_EDITOR_TEXT
+
+    where = f'{where} drawing'
+    path = _resolve(images_dir, rel_path, where, errors)
+    if path is None:
+        return None
+    if os.path.getsize(path) > 4 * MAX_EDITOR_TEXT + MAX_EDITOR_STAGES * MAX_EDITOR_PNG:
+        errors.append(f'{where}: {rel_path} is too large')
+        return None
+    try:
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+    except (ValueError, UnicodeDecodeError) as e:
+        errors.append(f'{where}: {rel_path} is not valid JSON: {e}')
+        return None
+    editor = data.get('editor') if isinstance(data, dict) else None
+    images = data.get('images') if isinstance(data, dict) else None
+    stages = editor.get('stages') if isinstance(editor, dict) else None
+    if not isinstance(stages, list) or not stages or not all(
+            isinstance(st, dict) and isinstance(st.get('objects'), list) for st in stages):
+        errors.append(f'{where}: {rel_path} needs an "editor" drawing with at least one stage')
+        return None
+    if len(stages) > MAX_EDITOR_STAGES:
+        errors.append(f'{where}: {rel_path} has more than {MAX_EDITOR_STAGES} stages')
+        return None
+    if not isinstance(images, list) or len(images) != len(stages):
+        errors.append(f'{where}: {rel_path} needs one image per stage '
+                      f'({len(stages)} stages, {len(images) if isinstance(images, list) else 0} images)')
+        return None
+    editor_json = json.dumps(editor, separators=(',', ':'))
+    if len(editor_json) > MAX_EDITOR_TEXT:
+        errors.append(f'{where}: {rel_path}: the drawing is too large')
+        return None
+    rows = []
+    for i, (stage, image) in enumerate(zip(stages, images), start=1):
+        swhere = f'{where} stage {i}'
+        try:
+            png = base64.b64decode((image or {}).get('png') or '', validate=True)
+        except (ValueError, TypeError, AttributeError):
+            png = b''
+        if not png.startswith(b'\x89PNG\r\n\x1a\n') or len(png) > MAX_EDITOR_PNG:
+            errors.append(f'{swhere}: png must be a base64 PNG of at most '
+                          f'{MAX_EDITOR_PNG // (1024 * 1024)}MB')
+            continue
+        svg = image.get('svg')
+        if svg is not None and (not isinstance(svg, str) or '<svg' not in svg
+                                or len(svg) > MAX_EDITOR_TEXT):
+            errors.append(f'{swhere}: svg must be SVG markup')
+            continue
+        name, notes = stage.get('name'), stage.get('notes')
+        rows.append({
+            # A single drawing needs no "Stage 1" heading (as in the editor)
+            'step_label': ((name or '').strip() or f'Stage {i}')[:100] if len(stages) > 1 else None,
+            'caption': ((notes or '').strip() if isinstance(notes, str) else '')[:255] or None,
+            'image_data': base64.b64encode(png).decode('ascii'),
+            'image_hash': hashlib.sha256(png).hexdigest(),
+            'svg_data': svg,
+            'svg_hash': hashlib.sha256(svg.encode()).hexdigest() if svg else None,
+            'editor_json': editor_json if i == 1 else json.dumps({'stage': i}),
+        })
+    return {'editor': editor, 'rows': rows} if len(rows) == len(stages) else None
 
 
 def _cards_description(card):
@@ -264,7 +350,10 @@ def _prepare(data, images_dir, team_org_id):
                     'svg_text': svg[0].decode('utf-8') if svg else None,
                     'svg_hash': hashlib.sha256(svg[0]).hexdigest() if svg else None,
                 })
-        drills.append({'values': values, 'diagrams': diagrams})
+        drawing = None
+        if raw.get('drawing') is not None:
+            drawing = _load_drawing(images_dir, raw['drawing'], where, errors)
+        drills.append({'values': values, 'diagrams': diagrams, 'drawing': drawing})
 
     for i, raw in enumerate(data.get('drills') or [], start=1):
         add_drill(raw, f'drills[{i}]', is_card=False)
@@ -439,6 +528,47 @@ def _sync_diagrams(drill, wanted, team_org_id):
     return True
 
 
+def _sync_drawing(drill, drawing, team_org_id):
+    """Make the file's drawing the drill's editor diagrams. Returns
+    'created', 'updated', 'unchanged', or 'kept' when a coach has redrawn it
+    on the site (their drawing wins)."""
+    from app.utils.editor_diagrams import EDITOR_DIAGRAM_ORDER
+
+    current = drill.editor_diagrams
+    if current and any(d.source != IMPORTED_DRAWING for d in current):
+        return 'kept'
+    rows = drawing['rows']
+
+    def same(d, row):
+        return (d.image_hash == row['image_hash'] and d.svg_hash == row['svg_hash']
+                and d.step_label == row['step_label'] and d.caption == row['caption'])
+    if (len(current) == len(rows) and all(same(d, r) for d, r in zip(current, rows))
+            and json.loads(current[0].editor_json) == drawing['editor']):
+        return 'unchanged'
+
+    for old in current[len(rows):]:
+        drill.diagrams.remove(old)  # delete-orphan cascade removes the row
+    saved = []
+    for i, row in enumerate(rows):
+        if i < len(current):
+            diagram = current[i]
+        else:
+            diagram = DrillDiagram(source=IMPORTED_DRAWING, team_organization_id=team_org_id)
+            drill.diagrams.append(diagram)
+        diagram.order = EDITOR_DIAGRAM_ORDER + i
+        diagram.image_mime = 'image/png'
+        for key, value in row.items():
+            setattr(diagram, key, value)
+        saved.append(diagram)
+    db.session.flush()  # the URLs need the ids
+    for diagram in saved:
+        diagram.image_url = _diagram_url('session.drill_diagram_image', diagram,
+                                         diagram.image_hash, 'png')
+        diagram.svg_url = (_diagram_url('session.drill_diagram_svg', diagram, diagram.svg_hash, 'svg')
+                           if diagram.svg_hash else None)
+    return 'updated' if current else 'created'
+
+
 def _component_key(c):
     return (c.order, c.title, c.description, c.coach_cue, c.duration_minutes,
             c.component_type, c.focus_area, c.notes, c.drill_id)
@@ -515,6 +645,9 @@ def import_season(data, images_dir, team_org_id, dry_run=False):
                                f"{values['external_id']} ({len(item['diagrams'])})")
             elif item['diagrams']:
                 summary.record('diagrams', 'unchanged', values['external_id'])
+            if item['drawing']:
+                summary.record('drawing', _sync_drawing(drill, item['drawing'], team_org_id),
+                               f"{values['external_id']} ({len(item['drawing']['rows'])} stages)")
             summary.record(kind, status, f"{values['external_id']}: {values['title']}")
 
         # Drills referenced by sessions but defined in an earlier import.

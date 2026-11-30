@@ -138,7 +138,8 @@ def show_models():
 @click.command('import-season')
 @click.argument('season_file', type=click.Path(exists=True, dir_okay=False))
 @click.option('--images-dir', type=click.Path(exists=True, file_okay=False),
-              help='Folder the diagram "file"/"svg" paths are relative to')
+              help='Folder the diagram "file"/"svg" and "drawing" paths are relative to '
+                   '(default: the season file\'s folder)')
 @click.option('--team-org', 'team_org_id', type=int, required=True,
               help='TeamOrganization id to import into')
 @click.option('--dry-run', is_flag=True, help='Validate and report, but write nothing')
@@ -152,6 +153,7 @@ def import_season_command(season_file, images_dir, team_org_id, dry_run):
     except json.JSONDecodeError as e:
         raise click.ClickException(f'{season_file} is not valid JSON: {e}')
 
+    images_dir = images_dir or os.path.dirname(os.path.abspath(season_file))
     try:
         summary = import_season(data, images_dir, team_org_id, dry_run=dry_run)
     except SeasonImportError as e:

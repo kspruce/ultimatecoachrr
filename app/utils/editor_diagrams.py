@@ -57,6 +57,9 @@ def save_editor_diagrams(owner, source='Drill editor'):
             diagram = DrillDiagram(source=source, team_organization_id=owner.team_organization_id)
             owner.diagrams.append(diagram)
         svg = item(svgs, i)
+        # Also on rows a season import drew: once saved here the drawing is
+        # the coach's, and a re-import leaves it alone
+        diagram.source = source
         diagram.order = EDITOR_DIAGRAM_ORDER + i
         # A single drawing needs no "Stage 1" heading
         diagram.step_label = (item(names, i) or f'Stage {i + 1}')[:100] if len(images) > 1 else None

@@ -20,6 +20,7 @@ flask import-season season.json --images-dir images/ --team-org <id>
 - Diagram images are stored in the database (Railway's disk is wiped on
   every deploy) and served from `/sessions/drills/diagrams/...`. PNG, JPEG,
   GIF and WebP up to 5MB; SVG optional alongside.
+- `--images-dir` defaults to the season file's own folder.
 
 ## Drill library files
 
@@ -49,6 +50,35 @@ existing sessions pick up the links.
 
 Diagrams drawn in the drill editor are kept when the file is re-imported.
 
+### Drill drawings
+
+A drill's `drawing` names a drawing file (relative to `--images-dir`, which
+for the library files is `imports/drills/`). It becomes the drill's editor
+diagrams, exactly as if a coach had drawn it on the site: it can be opened and
+changed in the drill editor, and a drawing with several stages animates on the
+drill page.
+
+- Re-importing the same drawing changes nothing; a changed drawing replaces
+  the imported one.
+- Once a coach saves the drawing in the editor (or draws their own), it is
+  theirs: re-imports leave it alone and report it as **kept**.
+- Leaving `drawing` out of the file never removes a drawing.
+
+The drawings are written as short specs in `imports/drills/drawings/specs.js`
+(players, defenders, cones, text, shaded zones and lanes, and per stage the
+cuts, moves and throws; the format is described in
+`app/static/js/drill_spec.js`). `imports/drills/tools/build_drawings.py` draws
+them with the site's own drawing code in headless Chromium, writes
+`drawings/<external_id>.json` and adds `"drawing"` to the drill:
+
+```
+python imports/drills/tools/build_drawings.py path/to/fabric.min.js [external_id ...] [--previews DIR]
+```
+
+`fabric.min.js` is fabric 5.3.0, e.g. from `npm pack fabric@5.3.0`.
+`--previews` also writes each stage as a PNG, for checking by eye. The drill
+files' own build (`build_drills.py`) keeps the `drawing` keys.
+
 ## Format
 
 | JSON | Stored as |
@@ -58,6 +88,7 @@ Diagrams drawn in the drill editor are kept when the file is re-imported.
 | drills[] optional: `recommended_duration`, `min_players`, `max_players`, `skill_level` | same-named columns |
 | drills[] optional: `video_url` (YouTube, Vimeo or Google Drive link) | the drill's video, shown on the drill page even after a diagram is drawn. Leave the key out to keep a video added on the site; `null` removes it |
 | drills[] `diagrams[]`: `file`, `svg`, `step_label`, `caption`, `source` | `DrillDiagram` rows, in list order; paths are relative to `--images-dir` |
+| drills[] optional: `drawing` (path to a drawing file: `{"editor": {version, field, stages}, "images": [{png (base64), svg}]}`, one image per stage) | the drill's editor diagrams, one `DrillDiagram` per stage (see Drill drawings) |
 | **cards[]** `external_id`, `card_code`, `title`, `summary`, `sections[{heading, lines}]` | `SavedDrill` with `is_standard_card`; summary + sections become a Markdown description. Cards may have `diagrams` too |
 | **sessions[]** `external_id`, `title`, `week`, `week_commencing` (YYYY-MM-DD), `phase_number`, `phase`, `block`, `squad` (`joint`/`1s`/`2s`), `run_by`, `kit`, `aim`, `sources` | `SessionPlan` (`week` → `week_number`, `phase` → `phase_name`) |
 | sessions[] `points` (or `learning_points`) | list of strings |
