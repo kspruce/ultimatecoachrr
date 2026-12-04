@@ -44,7 +44,7 @@ The rules from Phases 1 and 2 still apply: the source key and every-session rule
 
 | What the stats or film show | Fix | Where it's written up |
 | --- | --- | --- |
-| Turnovers on resets, stuck on the sideline | Continuous dump play; square-up and double-team drills; variable stall count | HB 26.3; HN Handler Situations; Phase 2 week 21 |
+| Turnovers on resets, stuck on the sideline | Continuous dump play; square-up drills and the lane-poach trap game; variable stall count | HB 26.3; HN Handler Situations; Phase 2 week 21 |
 | Drops | Catching circuit; distractor tube; Turn and attack (GRUT); Rinkydink (GRUT) | Phase 1 week 3 |
 | Breaks not coming off | Extended mark; one-crossover game; break-throw bonus; Breakside flow (GRUT) | Phase 2 weeks 15-16 |
 | Blocks but no breaks (low D-line conversion) | D-line v D-line offence reps; fast-break game | HN Coach Corner, Base Metric Analysis; Phase 2 week 22 |
@@ -191,7 +191,7 @@ The rules from Phases 1 and 2 still apply: the source key and every-session rule
 | --- | --- | --- | --- |
 | 0:00 | Warm-up and review | Herd standard warm-up and 4v3 mini; 10 minutes on the Tour 1 stats and the two fixes | HN Practice Sessions; HN Coach Corner, Base Metric Analysis |
 | 0:30 | Mini-test, then skill floor | The mini-test first (20 min): Get 10 (10 throws against each force) and the 1v1 cutting test (10 reps) in the skill-floor threes; players enter their scores against week 22. Then 5 minutes for each three to agree what its mentor pair works on next week | Season plan, Measuring improvement |
-| 0:55 | Retention refresher | The game from the fix menu that matches the Tour 1 retention problem: Variable stall count, the double-team trap game or the five-pass game | Fix menu above |
+| 0:55 | Retention refresher | The game from the fix menu that matches the Tour 1 retention problem: Variable stall count, the lane-poach trap game or the five-pass game | Fix menu above |
 | 1:10 | Fix 1: the drill | One drill from the fix menu for the first fix, with a live defender as soon as it flows | Fix menu above |
 | 1:30 | Water |  |  |
 | 1:40 | Fix 1 and Fix 2: the games | 20 minutes each: the constrained game for each fix. If Fix 2 needs a drill first, take 5 minutes of its game | Fix menu above |
