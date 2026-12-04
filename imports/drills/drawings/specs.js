@@ -1138,7 +1138,7 @@ window.DRAWINGS = [
             {name: 'Square up', notes: 'Trapped on the line: the thrower squares up to the middle of the pitch.'},
             {name: 'Reset behind', notes: 'The reset comes behind the disc for the pass.',
              cuts: [['R', [11.5, 17.5]], ['d:R', [13.4, 15.6]]], throw: [11.5, 17.5]},
-            {name: 'Bounce back', notes: 'The thrower moves off the line and gets it straight back. Then the double-team drill: two markers on the disc.',
+            {name: 'Bounce back', notes: 'The thrower moves off the line and gets it straight back. Then the dump-poach drill: the reset\'s defender poaches the dump lane, so the thrower squares up and finds the reset in new space.',
              cuts: [['T', [17, 14]], ['d:T', [18.6, 12]]], throw: [17, 14]},
         ],
     },
