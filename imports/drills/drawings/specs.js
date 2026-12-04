@@ -127,7 +127,7 @@ window.DRAWINGS = [
             {name: 'Trapped', notes: 'Every possession starts on the trap sideline with a trap mark set. H2 gets the dump early, before the defence can call "shift" at stall 5.',
              cuts: [['H2', [9, 21.5]]], throw: [9, 21.5]},
             {name: 'Off the line', notes: 'H3 comes into the middle: an escape to the middle or break side within two passes scores a bonus point.',
-             cuts: [['H3', [15, 10]], ['d:H3', [16.4, 11]]], throw: [15, 10]},
+             cuts: [['H3', [15, 10]], ['d:H3', [16.4, 11]]], throw: [[6, 14], [15, 10]]},
         ],
     },
     {
@@ -154,9 +154,9 @@ window.DRAWINGS = [
         ],
         stages: [
             {name: 'Turn round', notes: 'Nothing forward by stall 4, so H1 turns to the dump. A pass backwards allows stall 10.',
-             cuts: [['H2', [13, 10]]], throw: [13, 10]},
+             cuts: [['H2', [13, 10]]], moves: [['d:H2', [14.8, 8.2]]], throw: [13, 10]},
             {name: 'Swing', notes: 'The dump buys time and the swing follows. From week 14 a completed dump and swing scores a bonus point.',
-             cuts: [['H1', [16, 16]], ['d:H1', [17.4, 14.6]]], throw: [16, 16]},
+             cuts: [['H1', [16, 16.5]], ['d:H1', [19, 15.6]]], throw: [16, 16.5]},
         ],
     },
     {
@@ -168,8 +168,8 @@ window.DRAWINGS = [
         ],
         stages: [
             {name: 'Set-up', notes: 'The cutter starts on a stack spot 15 m out with the defender on their back shoulder. The thrower has a live mark.'},
-            {name: 'Get open by stall 6', notes: 'The cutter has until stall 6 to get open, under or away; the thrower has to get the disc past the mark. Then rotate one place.',
-             cuts: [['C', [56, 22.5], [51, 25]], ['D', [57, 22], [52.4, 25.8]]], throw: [51, 25]},
+            {name: 'Get open by stall 6', notes: 'The cutter has until stall 6 to get open, under or away. Here they step deep to set the defender up, plant, and cut under; the thrower has to get the disc past the mark. Then rotate one place.',
+             cuts: [['C', [64.5, 17], [52, 25]], ['D', [65.4, 15], [53.8, 26.4]]], throw: [52, 25]},
         ],
     },
     {
@@ -184,8 +184,8 @@ window.DRAWINGS = [
         stages: [
             {name: 'Timeout', notes: 'Every possession starts from a timeout, here mid-pitch at stall 7. The defence may poach the nearest lane for three seconds.',
              moves: [['d:C2', [56, 16]]]},
-            {name: 'Second option', notes: 'The poach takes the first look away, so the play goes to its second option: C2, left by the poacher.',
-             cuts: [['C2', [68, 12], [80, 10]], ['C3', [57, 26]]], throw: [80, 10]},
+            {name: 'Second option', notes: 'The poach takes the first look away, so the play goes to its second option: C2, left by the poacher, sets up under then breaks deep.',
+             cuts: [['C2', [67, 16.5], [80, 9]], ['C3', [57, 26]]], throw: [80, 9]},
         ],
     },
     {
