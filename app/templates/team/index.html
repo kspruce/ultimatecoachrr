@@ -218,7 +218,7 @@
                                                     <i class="bi bi-person-check"></i> Has account
                                                 </span>
                                                 {% endif %}
-                                                {% if current_user.is_admin %}
+                                                {% if current_user.is_coach %}
                                                 <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ player.id }}">
                                                     <i class="bi bi-trash"></i> Delete
                                                 </button>
@@ -230,7 +230,7 @@
                                             {% endif %}
                                         </div>
 
-                                        {% if current_user.is_admin %}
+                                        {% if current_user.is_coach %}
                                             <!-- Delete Confirmation Modal -->
                                             <div class="modal fade" id="deleteModal{{ player.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ player.id }}" aria-hidden="true">
                                                 <div class="modal-dialog">

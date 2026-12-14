@@ -39,7 +39,11 @@ def api_heatmap_data():
 @bp.route('/api/player-connections-sankey/<int:player_id>')
 @login_required
 def api_player_connections_sankey(player_id): # <-- Accept player_id here
-    """API endpoint for Sankey diagram showing player throw connections"""
+    """API endpoint for Sankey diagram showing player throw connections
+    (coaches for anyone, players for themselves, as on the player stats page)"""
+    from app.routes.stats.player import can_see_player_stats
+    if not can_see_player_stats(player_id):
+        return jsonify({'nodes': [], 'links': []}), 403
 
     # Get filter parameters
     tournament_id = request.args.get('tournament_id', type=int)
@@ -119,8 +123,12 @@ def api_player_stats():
             team_organization_id=get_current_team_id()
         )).all()
     
-    # Get active players scoped to the current team organisation
+    # Get active players scoped to the current team organisation. Full
+    # per-player stats are for coaches; anyone else gets only their own row
+    # (as on the player stats page).
     players = season_players()
+    if not current_user.is_coach:
+        players = [p for p in players if current_user.owns_player(p)]
 
     # Get cached team averages
     team_avgs = get_cached_team_averages(games)

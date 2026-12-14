@@ -148,11 +148,9 @@ def test_quick_checkin_is_for_your_own_session_and_players(app, teams):
                   json={'player_id': teams['other_player'], 'status': 'present'}).status_code == 404
     assert Attendance.query.count() == 0
 
-    # Admins only (it's the register's tap-to-mark)
-    client(app, teams, 'coach').post(url, json={'player_id': teams['other_player'], 'status': 'present'})
-    assert Attendance.query.count() == 0
-
-    assert c.post(url, json={'player_id': teams['other_player'], 'status': 'present'}).status_code == 200
+    # Coaches and above (it's the register's tap-to-mark)
+    assert client(app, teams, 'coach').post(
+        url, json={'player_id': teams['other_player'], 'status': 'present'}).status_code == 200
     assert Attendance.query.one().player_id == teams['other_player']
 
 

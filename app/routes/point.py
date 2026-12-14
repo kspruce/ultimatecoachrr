@@ -13,7 +13,7 @@ from app.models.clip import Clip
 from app.routes.clip.helpers import sees_hidden_clips
 from app.utils.clip_video import youtube_embed_url
 from app.models.stats import PlayerPointStats
-from app.utils.utils import admin_required, stat_taker_required
+from app.utils.utils import coach_required, stat_taker_required
 from app.utils.team_filter import get_current_team_id
 from app.utils.point_flow import (
     abba_ratio, determine_line_and_position, get_game_roster, line_type_for,
@@ -91,7 +91,7 @@ def _halftime_now(game):
 # ---------------------------------------
 @bp.route('/add/<int:game_id>', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def add_point(game_id):
 
     game = Game.query.filter_by(
@@ -185,7 +185,7 @@ def add_point(game_id):
 # ---------------------------------------
 @bp.route('/halftime/<int:game_id>', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def toggle_halftime(game_id):
     """Call halftime at the current score, or take it back."""
     game = Game.query.filter_by(
@@ -206,7 +206,7 @@ def toggle_halftime(game_id):
 
 @bp.route('/edit/<int:point_id>', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def edit_point(point_id):
 
     point = Point.query.filter_by(
@@ -395,7 +395,7 @@ def point_detail(point_id):
 
 @bp.route('/fix_lineups/<int:point_id>', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def fix_lineups(point_id):
 
     point = Point.query.filter_by(

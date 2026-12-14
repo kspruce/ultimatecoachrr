@@ -15,7 +15,7 @@
       <p>{{ session.formatted_date }}{% if session.start_time %} · {{ session.formatted_time }}{% endif %}{% if session.squads %} · {{ session.squad_names }}{% endif %}</p>
     </div>
     <div class="tr-actions">
-      {% if current_user.is_admin %}
+      {% if current_user.is_coach %}
       <a href="{{ url_for('session.admin_rsvp', session_id=session.id) }}" class="btn btn-outline-primary">Answer for players</a>
       {% endif %}
       <a href="{{ url_for('session.detail', session_id=session.id) }}" class="btn btn-outline-secondary">Back to session</a>

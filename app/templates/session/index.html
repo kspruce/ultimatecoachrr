@@ -20,7 +20,7 @@
     <p class="text-muted mb-0">{{ sessions|length }} session{{ '' if sessions|length == 1 else 's' }}{% if filters_on %} match your filters{% endif %}</p>
   </div>
   <div class="sl-actions">
-    {% if current_user.is_admin %}
+    {% if current_user.is_coach %}
     <a href="{{ url_for('session.add_session') }}" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add session</a>
     {% endif %}
     <a href="{{ url_for('session.drills') }}" class="btn btn-outline-secondary">Drill library</a>
@@ -196,7 +196,7 @@
         <a href="{{ url_for('feedback.quick_capture', session_id=session.id) }}" class="btn btn-sm btn-outline-secondary"
            title="Quick feedback" aria-label="Quick feedback for {{ session.title }}"><i class="bi bi-chat-square-text" aria-hidden="true"></i></a>
         {% endif %}
-        {% if current_user.is_admin %}
+        {% if current_user.is_coach %}
         <a href="{{ url_for('session.edit_session', session_id=session.id) }}" class="btn btn-sm btn-outline-secondary"
            title="Edit" aria-label="Edit {{ session.title }}"><i class="bi bi-pencil" aria-hidden="true"></i></a>
         <button type="button" class="btn btn-sm btn-outline-danger js-delete-session"
@@ -218,14 +218,14 @@
   {% elif show == 'upcoming' and when_counts['past'] %}Nothing coming up. <a href="{{ url_for('session.index', show='past') }}">See past sessions</a>.
   {% elif show == 'past' and when_counts['upcoming'] %}No past sessions yet. <a href="{{ url_for('session.index') }}">See what's coming up</a>.
   {% else %}No sessions found.
-    {% if current_user.is_admin %}<a href="{{ url_for('session.add_session') }}">Add a session</a> to get started.
+    {% if current_user.is_coach %}<a href="{{ url_for('session.add_session') }}">Add a session</a> to get started.
     {% else %}Your coaches will add them here.{% endif %}
   {% endif %}
   {% with guide_key='sessions' %}{% include 'partials/guide_link.html' %}{% endwith %}
 </p>
 {% endif %}
 
-{% if current_user.is_admin %}
+{% if current_user.is_coach %}
 {# One delete dialog for the whole list, filled in from the row's button #}
 <div class="modal fade" id="deleteSessionModal" tabindex="-1" aria-labelledby="deleteSessionTitle" aria-hidden="true">
   <div class="modal-dialog">

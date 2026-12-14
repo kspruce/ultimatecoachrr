@@ -21,7 +21,7 @@
       <a href="{{ url_for('clip.playlists') }}" class="btn btn-outline-primary btn-sm">
         <i class="bi bi-collection-play me-1"></i>Playlists
       </a>
-      {% if current_user.is_admin %}
+      {% if current_user.is_coach %}
       <a href="{{ url_for('clip.add_clip') }}" class="btn btn-primary btn-sm">
         <i class="bi bi-plus-lg me-1"></i>Add Clip
       </a>
@@ -194,10 +194,10 @@
       {% if clips %}
 
       <div class="row g-3" id="clipGrid">
-        {% if current_user.is_admin %}{% set ns = namespace(last_grp=-1) %}{% endif %}
+        {% if current_user.is_coach %}{% set ns = namespace(last_grp=-1) %}{% endif %}
         {% for clip in clips %}
         {# ── Admin section dividers ───────────────────────── #}
-        {% if current_user.is_admin %}
+        {% if current_user.is_coach %}
           {% if clip.is_flagged_for_sharing %}{% set grp = 0 %}
           {% elif clip.is_hidden %}{% set grp = 2 %}
           {% else %}{% set grp = 1 %}{% endif %}
@@ -245,7 +245,7 @@
               <span class="clip-featured-badge"><i class="bi bi-star-fill me-1"></i>Featured</span>
               {% endif %}
               {# Admin-only overlay badges #}
-              {% if current_user.is_admin %}
+              {% if current_user.is_coach %}
                 {% if clip.is_hidden %}
                 <span class="clip-hidden-badge"><i class="bi bi-eye-slash-fill me-1"></i>Hidden</span>
                 {% endif %}
@@ -298,7 +298,7 @@
                  style="font-size:.75rem;padding:.3rem .6rem">
                 <i class="bi bi-play-circle me-1"></i>Watch
               </a>
-              {% if current_user.is_admin %}
+              {% if current_user.is_coach %}
               <a href="{{ url_for('clip.edit_clip', clip_id=clip.id) }}"
                  class="btn btn-sm btn-outline-secondary"
                  style="font-size:.75rem;padding:.3rem .55rem"
@@ -316,7 +316,7 @@
             </div>
           </div>
 
-          {% if current_user.is_admin %}
+          {% if current_user.is_coach %}
           <!-- Delete modal -->
           <div class="modal fade" id="del{{ clip.id }}" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-sm">
@@ -384,7 +384,7 @@
             <a href="{{ url_for('clip.index') }}">Clear filters</a>
           {% else %}
             No clips yet.
-            {% if current_user.is_admin %}
+            {% if current_user.is_coach %}
               <a href="{{ url_for('clip.add_clip') }}">Add the first clip</a>
             {% endif %}
             {% with guide_key='clips' %}{% include 'partials/guide_link.html' %}{% endwith %}

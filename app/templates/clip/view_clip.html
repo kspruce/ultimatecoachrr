@@ -155,7 +155,7 @@
       </div>
 
       <!-- Target player (shown only when visibility = 'specific') -->
-      {% if current_user.is_admin or current_user.is_coach %}
+      {% if current_user.is_coach %}
       <div id="ann-target-user-wrap" class="mb-3" style="display:none">
         <label class="form-label" style="font-size:.8rem;font-weight:700">
           <i class="bi bi-person-lock me-1"></i>Visible to
@@ -255,7 +255,7 @@
               <span><i class="bi bi-person-circle"></i> {{ clip.created_by.username }}</span>
               {% endif %}
               {# Admin-only status indicators #}
-              {% if current_user.is_admin %}
+              {% if current_user.is_coach %}
                 {% if clip.is_hidden %}
                 <span class="uc-status-amber fw-bold">
                   <i class="bi bi-eye-slash-fill"></i> Hidden from players
@@ -309,7 +309,7 @@
           </div>
 
           <!-- Actions: the main ones as buttons, the rest under "More" -->
-          {% set can_manage = current_user.is_admin or current_user.is_coach %}
+          {% set can_manage = current_user.is_coach %}
           {% set can_share = can_manage or clip.created_by_id == current_user.id %}
           {% if can_manage or can_share %}
           <div class="clip-actions">
@@ -369,7 +369,7 @@
                 <li class="d-md-none"><a class="dropdown-item" href="{{ url_for('clip.edit_clip', clip_id=clip.id) }}">
                   <i class="bi bi-pencil me-2"></i>Edit clip</a></li>
                 {% endif %}
-                {% if current_user.is_admin %}
+                {% if current_user.is_coach %}
                 <li>
                   <form method="post" action="{{ url_for('clip.toggle_hidden', clip_id=clip.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -419,7 +419,7 @@
             <i class="bi bi-plus-circle me-1"></i>Add Annotation
             <span style="font-size:.7rem;opacity:.75;margin-left:.2rem">(at current time)</span>
           </button>
-          {% if current_user.is_admin or current_user.is_coach %}
+          {% if current_user.is_coach %}
           <button id="btn-point-start" class="btn btn-outline-success btn-sm" type="button">
             <i class="bi bi-flag me-1"></i>Point Start
           </button>
@@ -615,7 +615,7 @@
                   {% endif %}
                   {{ annotation.created_at.strftime('%d %b %Y') }}
                 </span>
-                {% if current_user.is_authenticated and (current_user.id == annotation.user_id or current_user.is_admin or current_user.is_coach) %}
+                {% if current_user.is_authenticated and (current_user.id == annotation.user_id or current_user.is_coach) %}
                 <div class="d-flex gap-1 ann-card-actions">
                   <a href="{{ url_for('clip.edit_annotation', annotation_id=annotation.id) }}"
                      class="btn btn-xs btn-outline-secondary" aria-label="Edit annotation"
@@ -701,7 +701,7 @@
 {# outside any overflow:auto container (fixes backdrop stacking context) #}
 {% if annotations %}
   {% for annotation in annotations %}
-    {% if current_user.is_authenticated and (current_user.id == annotation.user_id or current_user.is_admin or current_user.is_coach) %}
+    {% if current_user.is_authenticated and (current_user.id == annotation.user_id or current_user.is_coach) %}
     <div class="modal fade" id="delAnn{{ annotation.id }}" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-sm">
         <div class="modal-content">
@@ -734,7 +734,7 @@ window.CLIP_PAGE = {
   markSegmentUrl: {{ url_for('clip.mark_segment', clip_id=clip.id, action='__ACTION__') | tojson }},
   deleteSegmentUrl: {{ (url_for('clip.delete_segment', clip_id=clip.id, segment_id=0)[:-1] ~ '__ID__') | tojson }},
   csrfToken: {{ csrf_token() | tojson }},
-  canManageSegments: {{ (current_user.is_authenticated and (current_user.is_admin or current_user.is_coach)) | tojson }}
+  canManageSegments: {{ (current_user.is_authenticated and (current_user.is_coach)) | tojson }}
 };
 </script>
 <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>

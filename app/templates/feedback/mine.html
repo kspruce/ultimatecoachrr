@@ -57,7 +57,7 @@
         <a href="{{ url_for('team.player_detail', player_id=player.id) }}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-person"></i> My profile and goals
         </a>
-        <a href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}" class="btn btn-outline-secondary btn-sm">
+        <a{{ stats_href(player.id) }} class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-graph-up"></i> My stats
         </a>
     </div>

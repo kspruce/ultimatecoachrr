@@ -6,7 +6,7 @@ from app.models.event import Event, Pull
 from app.models.game import Game
 from app.models.player import Player
 from app.models.throws import Throw
-from app.utils.utils import admin_required, stat_taker_required
+from app.utils.utils import coach_required, stat_taker_required
 from app.utils.point_flow import get_game_roster, next_point_to_analyse, sync_game_score
 from app.stats.throwing import is_break_throw
 from app.stats.throw_rebuild import rebuild_point_throws, rebuild_throws
@@ -375,10 +375,10 @@ def finish_point(point_id):
         next_point = next_point_to_analyse(game, after_number=point.point_number)
         if next_point:
             next_point_url = url_for('stat.record_events', point_id=next_point.id)
-        elif current_user.is_admin:
+        elif current_user.is_coach:
             next_point_url = url_for('point.add_point', game_id=game.id)
         else:
-            next_point_url = None  # setting up points is admin-only
+            next_point_url = None  # setting up points is for coaches
 
         # Return both redirect and redirect_url for compatibility
         return jsonify({
@@ -399,7 +399,7 @@ def finish_point(point_id):
 
 @bp.route('/admin/rebuild_throws', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def rebuild_team_throws():
     """Rebuild every one of this team's stored throws from the events."""
     points = Point.query.filter_by(team_organization_id=get_current_team_id()).all()
@@ -411,7 +411,7 @@ def rebuild_team_throws():
 
 @bp.route('/admin/mark_break_throws', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def mark_break_throws():
     """Re-mark open/break on this team's throws from each point's force."""
     throws = Throw.query.filter(
@@ -432,7 +432,7 @@ def mark_break_throws():
 
 @bp.route('/admin/recalculate_throw_distances', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def recalculate_throw_distances():
     """Recalculate the distance of every one of this team's throws."""
     throws = Throw.query.filter_by(team_organization_id=get_current_team_id()).all()

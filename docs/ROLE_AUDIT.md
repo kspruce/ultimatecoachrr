@@ -51,7 +51,26 @@ in captain and admin only.
 - **User management:** coaches and above manage people below their own
   level only, and can't grant a role above their own.
 
-## Findings
+## Fixed (decided: coaches manage clips, tags, points and RSVPs)
+
+`tests/test_role_access.py` covers these (four of its five tests fail on the old code; the fifth checks stat takers and players are still refused).
+
+| Change | Where |
+|---|---|
+| Clips, clip tags, annotation tags, points (add, edit, fix lineups, halftime), answering RSVPs for players, quick check-in and the throw maintenance tools are `coach_required` (were captain/admin only) | `app/routes/clip/clips.py`, `clip/tags.py`, `point.py`, `session.py`, `stat.py` |
+| Coaches can delete a session, answer a session RSVP for a player, and delete any drill (sessions and games already worked this way); after finishing a point, coaches are offered "add the next point" | `app/routes/session.py`, `app/routes/stat.py` |
+| Buttons for coach-level actions show to coaches: edit/delete game, assign tournament players, add session, add/edit drill, edit/delete player, clip edit/hide/delete, Manage tags, Answer for players. "Add Game" shows to stat takers, who may add games | templates under `game/`, `session/`, `team/`, `clip/` |
+| Buttons a role would be refused are hidden: Game Day links and Record Stats for players, Add/Edit Point and Add/Edit/Delete Clip for anyone below coach, drill quick actions for non-coaches, the edit-players dialog for non-coaches | `game/detail.html`, `point/game_points.html`, `point/point_detail.html`, `clip/game_clips.html`, `clip/point_clips.html`, `session/drills/detail.html` |
+| Player names link to a player's stats page only where the viewer may open it (coaches, or the player themselves); otherwise the name is plain text. New template helpers `stats_href()` and `can_see_player_stats()` | `app/routes/stats/player.py`, stats and profile templates |
+| `/stats/api/player-stats` returns every player's row to coaches and only your own to anyone else; `/stats/api/player-connections-sankey/<id>` is coaches or your own | `app/routes/stats/api.py` |
+| The clip delete forms on a game's and a point's clip lists had no CSRF token, so deleting there always failed | `clip/game_clips.html`, `clip/point_clips.html` |
+
+Left as they were: captain/admin-only Discord, team name and crest,
+team data export and delete, and editing other leaders' Leadership
+posts. Attendance stays visible to the team. Coaches keep the Features
+and Colours settings.
+
+## Findings (before the fixes above)
 
 ### 1. Coach vs captain/admin is inconsistent (main finding)
 

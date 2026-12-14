@@ -9,12 +9,12 @@ from app.models import ClipTag
 from app.models.annotation import AnnotationTag
 from app.routes.clip import bp
 from app.utils.team_filter import get_current_team_id
-from app.utils.utils import admin_required
+from app.utils.utils import coach_required
 
 
 @bp.route('/tags')
 @login_required
-@admin_required
+@coach_required
 def tags():
     """View all clip tags with statistics"""
     team_id = get_current_team_id()
@@ -53,7 +53,7 @@ def tags():
 
 @bp.route('/tags/bulk_create', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def bulk_create_tags():
     """Bulk create common tags for video organization"""
     team_id = get_current_team_id()
@@ -150,7 +150,7 @@ def bulk_create_tags():
 
 @bp.route('/tags/add', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def add_tag():
     """Add a new clip tag"""
     team_id = get_current_team_id()
@@ -195,7 +195,7 @@ def add_tag():
 
 @bp.route('/tags/edit/<int:tag_id>', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def edit_tag(tag_id):
     # Get current team ID
     team_id = get_current_team_id()
@@ -268,7 +268,7 @@ def edit_tag(tag_id):
 
 @bp.route('/tags/delete/<int:tag_id>', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def delete_tag(tag_id):
     # Get current team ID
     team_id = get_current_team_id()
@@ -291,7 +291,7 @@ def delete_tag(tag_id):
 
 @bp.route('/annotation-tags')
 @login_required
-@admin_required
+@coach_required
 def annotation_tags():
     """View all annotation tags"""
     team_id = get_current_team_id()
@@ -303,7 +303,7 @@ def annotation_tags():
 
 @bp.route('/annotation-tags/bulk_create', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def bulk_create_annotation_tags():
     """Bulk create common annotation tags for video analysis"""
     team_id = get_current_team_id()
@@ -450,7 +450,7 @@ def bulk_create_annotation_tags():
 
 @bp.route('/annotation-tags/add', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def add_annotation_tag():
     """Add a new annotation tag"""
     from app.forms.annotation import AnnotationTagForm
@@ -496,7 +496,7 @@ def add_annotation_tag():
 
 @bp.route('/annotation-tags/edit/<int:tag_id>', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def edit_annotation_tag(tag_id):
     """Edit an annotation tag"""
     from app.forms.annotation import AnnotationTagForm
@@ -566,7 +566,7 @@ def edit_annotation_tag(tag_id):
 
 @bp.route('/annotation-tags/delete/<int:tag_id>', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def delete_annotation_tag(tag_id):
     """Delete an annotation tag"""
     team_id = get_current_team_id()

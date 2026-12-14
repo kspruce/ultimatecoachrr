@@ -56,7 +56,7 @@
         <div class="d-flex gap-2 flex-wrap">
             <a href="{{ url_for('stats_dashboard.team_stats') }}" class="btn btn-outline-secondary">Team Stats</a>
             {% if current_user.player %}
-            <a href="{{ url_for('stats_dashboard.player_stats', player_id=current_user.player.id) }}" class="btn btn-outline-secondary">My Stats</a>
+            <a{{ stats_href(current_user.player.id) }} class="btn btn-outline-secondary">My Stats</a>
             {% endif %}
         </div>
     </div>
@@ -119,7 +119,7 @@
                     {% if board.rows %}
                     <ol>
                         {% for r in board.rows %}
-                        <li><a href="{{ url_for('stats_dashboard.player_stats', player_id=r.player.id) }}">{{ r.player.name }}</a>
+                        <li><a{{ stats_href(r.player.id) }}>{{ r.player.name }}</a>
                             <strong>{{ num(r.value, board.fmt) }}</strong></li>
                         {% endfor %}
                     </ol>
@@ -190,7 +190,7 @@
                 <tbody>
                     {% for r in table.rows %}
                     <tr class="{{ '' if r.qualified else 'low' }}" data-name="{{ r.player.name|lower }}">
-                        <td><a href="{{ url_for('stats_dashboard.player_stats', player_id=r.player.id) }}">{{ r.player.name }}</a>
+                        <td><a{{ stats_href(r.player.id) }}>{{ r.player.name }}</a>
                             {% if r.player.jersey_number is not none %}<small class="text-muted">#{{ r.player.jersey_number }}</small>{% endif %}</td>
                         {% for col in table.columns %}
                         {% set v = r['values'][col.key] %}

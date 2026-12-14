@@ -15,6 +15,26 @@ from app.stats.history import get_player_game_history
 from app.stats.players import calculate_cutting_stats, get_players_base_stats, get_point_ids_from_games, players_in_games
 from app.stats import cutting, turnovers
 from app.stats.profile import radar_profile, rating_comparison
+from markupsafe import Markup, escape
+
+
+@bp.app_template_global()
+def can_see_player_stats(player_id):
+    """A player's full stats page: coaches for anyone, players for themselves."""
+    if not current_user.is_authenticated:
+        return False
+    me = current_user.player
+    return current_user.is_coach or (me is not None and me.id == player_id)
+
+
+@bp.app_template_global()
+def stats_href(player_id, **kwargs):
+    """' href="..."' to a player's stats page if the viewer may open it, else
+    nothing: `<a{{ stats_href(p.id) }}>` is then plain text, not a link
+    that would turn them away."""
+    if not can_see_player_stats(player_id):
+        return Markup('')
+    return Markup(' href="%s"') % escape(url_for('stats_dashboard.player_stats', player_id=player_id, **kwargs))
 
 
 @bp.route('/player/<int:player_id>')
@@ -26,7 +46,7 @@ def player_stats(player_id):
     ).first_or_404()
     
     # Check if user has permission to view this player's stats
-    if not (current_user.is_coach or (hasattr(current_user, 'player') and current_user.player and current_user.player.id == player.id)):
+    if not can_see_player_stats(player.id):
         flash("You don't have permission to view this player's statistics", "danger")
         return redirect(url_for('stats_dashboard.index'))
     

@@ -72,7 +72,7 @@
             {% endfor %}
         </select>
         {% if selected_tournament or selected_game %}
-        <a class="ps-clear" href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}">Clear</a>
+        <a class="ps-clear"{{ stats_href(player.id) }}>Clear</a>
         {% endif %}
         <noscript><button type="submit" class="btn btn-sm btn-primary">Filter</button></noscript>
     </form>

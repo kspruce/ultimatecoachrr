@@ -19,7 +19,7 @@ from app.routes.clip import bp
 from app.routes.clip.helpers import get_clip_or_404, sees_hidden_clips, visible_annotations
 from app.utils.clip_video import check_link
 from app.utils.team_filter import get_current_team_id
-from app.utils.utils import admin_required
+from app.utils.utils import coach_required
 
 
 CLIPS_PER_PAGE = 24
@@ -214,7 +214,7 @@ def point_clips(point_id):
 
 @bp.route('/add_clip', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def add_clip():
     form = ClipForm()
     
@@ -341,7 +341,7 @@ def view_clip(clip_id):
 
 @bp.route('/edit/<int:clip_id>', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def edit_clip(clip_id):
     # Get current team ID
     team_id = get_current_team_id()
@@ -400,7 +400,7 @@ def edit_clip(clip_id):
 
 @bp.route('/delete/<int:clip_id>', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def delete_clip(clip_id):
     # Get current team ID
     team_id = get_current_team_id()
@@ -498,7 +498,7 @@ def mark_segment(clip_id, action):
 
 @bp.route('/<int:clip_id>/toggle_hidden', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def toggle_hidden(clip_id):
     """Admin: toggle visibility of a clip from players."""
     team_id = get_current_team_id()
@@ -512,7 +512,7 @@ def toggle_hidden(clip_id):
 
 @bp.route('/<int:clip_id>/toggle_share_flag', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def toggle_share_flag(clip_id):
     """Admin: flag/unflag a clip as ready to share externally."""
     team_id = get_current_team_id()

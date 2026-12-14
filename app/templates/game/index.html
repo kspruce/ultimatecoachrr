@@ -118,7 +118,7 @@
                             <td>
                                 <div class="btn-group">
                                     <a href="{{ url_for('game.detail', game_id=game.id) }}" class="btn btn-sm btn-outline-primary">View</a>
-                                    {% if current_user.is_admin %}
+                                    {% if current_user.is_coach %}
                                         <a href="{{ url_for('game.edit', game_id=game.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
                                         <a href="{{ url_for('gameday.game_dashboard', game_id=game.id) }}" class="btn btn-primary">
                                           <i class="bi bi-controller"></i> Game Day Mode
@@ -176,7 +176,7 @@
                                 <p style="font-size:.85rem;color:var(--uc-gray-400);margin-bottom:1rem">
                                   Add your first game or create a tournament and import a schedule.
                                 </p>
-                                {% if current_user.is_admin %}
+                                {% if current_user.is_stat_taker %}
                                 <div class="d-flex gap-2 justify-content-center flex-wrap">
                                   <a href="{{ url_for('game.add') }}" class="btn btn-primary btn-sm" style="border-radius:8px">
                                     <i class="bi bi-plus-circle me-1"></i> Add Game

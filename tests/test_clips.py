@@ -356,6 +356,6 @@ def test_clip_actions_fit_a_phone(app, herd):
                  'Export notes (Markdown)', 'Export notes (CSV)'):
         assert item in more, item
     coach = client(app, herd, 'coach').get(url).get_data(as_text=True)
-    assert 'clipMoreMenu' in coach and 'Hide from players' not in coach  # hiding is for admins
+    assert 'clipMoreMenu' in coach and 'Hide from players' in coach  # coaches manage clips
     player = client(app, herd, 'player').get(url).get_data(as_text=True)
     assert 'clipMoreMenu' not in player and 'createShareForm' not in player

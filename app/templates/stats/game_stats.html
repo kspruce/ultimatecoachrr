@@ -206,7 +206,7 @@
                                     {% if current_user.is_coach or (current_user.player and current_user.player.id == item.player.id) %}
                                     <tr>
                                         <td>
-                                            <a href="{{ url_for('stats_dashboard.player_stats', player_id=item.player.id, game_id=game.id) }}">
+                                            <a{{ stats_href(item.player.id, game_id=game.id) }}>
                                                 {{ item.player.name }}
                                             </a>
                                         </td>

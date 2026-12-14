@@ -368,7 +368,7 @@
       <div class="pills">
         <a href="{{ url_for('team.player_detail', player_id=me.id) }}">Profile</a>
         <a href="{{ url_for('checkin.mine') }}">How did I go?</a>
-        {% if not s or s.stats_enabled %}<a href="{{ url_for('stats_dashboard.player_stats', player_id=me.id) }}">My stats</a>{% endif %}
+        {% if not s or s.stats_enabled %}<a{{ stats_href(me.id) }}>My stats</a>{% endif %}
         {% if sessions_on %}<a href="{{ url_for('session.player_attendance', player_id=me.id) }}">Attendance</a>{% endif %}
         {% if not s or s.fitness_enabled %}<a href="{{ url_for('fitness.player_fitness', player_id=me.id) }}">Fitness</a>{% endif %}
       </div>

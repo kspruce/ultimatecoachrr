@@ -590,7 +590,7 @@
   {% endif %}
   {% if not ts or ts.stats_enabled %}
   {% if my_player and not current_user.is_coach %}
-  <a href="{{ url_for('stats_dashboard.player_stats', player_id=my_player.id) }}" class="{{ 'on' if in_stats }}"><i class="bi bi-graph-up" aria-hidden="true"></i><span>My stats</span></a>
+  <a{{ stats_href(my_player.id) }} class="{{ 'on' if in_stats }}"><i class="bi bi-graph-up" aria-hidden="true"></i><span>My stats</span></a>
   {% else %}
   <a href="{{ url_for('stats_dashboard.index') }}" class="{{ 'on' if in_stats }}"><i class="bi bi-graph-up" aria-hidden="true"></i><span>Stats</span></a>
   {% endif %}

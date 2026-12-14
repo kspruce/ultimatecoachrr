@@ -13,7 +13,7 @@ from jinja2.utils import htmlsafe_json_dumps
 import base64
 import hmac
 from flask_wtf.csrf import CSRFProtect
-from app.utils.utils import admin_required, coach_required
+from app.utils.utils import coach_required
 from app.utils.season import scope_sessions
 from app.utils.editor_diagrams import save_editor_diagrams
 from app.utils.team_filter import can_access_team
@@ -514,9 +514,7 @@ def manage_drill(drill_id):
                         'editor_url': url_for('session.drill_editor', drill_id=drill.id),
                         'detail_url': url_for('session.drill_detail', drill_id=drill.id)})
 
-    # DELETE
-    if drill.created_by != current_user.id and not current_user.is_admin:
-        return jsonify({'success': False, 'message': 'Permission denied'}), 403
+    # DELETE (any coach, like sessions and games)
     SessionComponent.query.filter_by(drill_id=drill.id,
                                      team_organization_id=get_current_team_id()).delete()
     title = drill.title
@@ -784,10 +782,10 @@ def _session_or_404(session_id):
 @bp.route('/<sess:session_id>/rsvp/<int:player_id>', methods=['GET', 'POST'])
 @login_required
 def rsvp(session_id, player_id=None):
-    """A player's answer for one session; admins can answer for a player
+    """A player's answer for one session; coaches can answer for a player
     (the availability grid is the quick way to do that for many)."""
     session_plan = _session_or_404(session_id)
-    if player_id is not None and not current_user.is_admin:
+    if player_id is not None and not current_user.is_coach:
         abort(403)
     if player_id is None and not current_user.player:
         if current_user.is_coach:
@@ -818,7 +816,7 @@ def rsvp(session_id, player_id=None):
 
 @bp.route('/<sess:session_id>/admin_rsvp', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@coach_required
 def admin_rsvp(session_id):
     """Set the same answer for several players at once."""
     session_plan = _session_or_404(session_id)
@@ -1268,7 +1266,7 @@ def delete_session(session_id):
         ).first_or_404()
         
         # Check if user has permission (optional)
-        if not current_user.is_admin:
+        if not current_user.is_coach:
             current_app.logger.warning(f"User {current_user.id} attempted to delete session {session_id} without permission")
             flash('Permission denied', 'danger')
             return redirect(url_for('session.index'))
@@ -1363,9 +1361,6 @@ def delete_drill(drill_id):
         team_organization_id=get_current_team_id()
     ).first_or_404()
     
-    if drill.created_by != current_user.id and not current_user.is_admin:
-        abort(403)
-
     try:
         # Delete associated components
         SessionComponent.query.filter_by(
@@ -1614,7 +1609,7 @@ def revoke_share_link(session_id):
     
 @bp.route('/<sess:session_id>/quick_checkin', methods=['POST'])
 @login_required
-@admin_required
+@coach_required
 def quick_checkin(session_id):
     """Tap-to-mark attendance on the attendance page: one player's
     present / late / excused / absent, saved straight away."""

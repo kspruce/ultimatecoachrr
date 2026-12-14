@@ -5,7 +5,7 @@
    Built for phones: the tabs scroll sideways and stay under the navbar. #}
 
 {% set is_me = current_user.id == player.user_id %}
-{% set sees_private = current_user.is_coach or current_user.is_admin or is_me %}
+{% set sees_private = current_user.is_coach or is_me %}
 {% set main_role = (my_roles|selectattr('is_main')|list or my_roles or [none])[0] %}
 {% set goals = player.player_events.filter_by(event_type='goal').count() %}
 {% set assists = player.player_events.filter_by(event_type='assist').count() %}
@@ -39,13 +39,13 @@
         {% if is_me %}<span class="th-badge">You</span>{% endif %}
       </div>
     </div>
-    {% if current_user.is_admin or current_user.is_coach %}
+    {% if current_user.is_coach %}
     <div class="dropdown flex-shrink-0">
       <button class="th-icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Options for {{ player.name }}"><i class="bi bi-three-dots"></i></button>
       <ul class="dropdown-menu dropdown-menu-end">
-        {% if current_user.is_admin %}<li><a class="dropdown-item" href="{{ url_for('team.edit_player', player_id=player.id) }}"><i class="bi bi-pencil me-2"></i>Edit Player</a></li>{% endif %}
+        {% if current_user.is_coach %}<li><a class="dropdown-item" href="{{ url_for('team.edit_player', player_id=player.id) }}"><i class="bi bi-pencil me-2"></i>Edit Player</a></li>{% endif %}
         {% if current_user.is_coach %}<li><a class="dropdown-item" href="{{ url_for('feedback.player_feedback', player_id=player.id) }}"><i class="bi bi-chat-square-text me-2"></i>View Feedback</a></li>{% endif %}
-        <li><a class="dropdown-item" href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}"><i class="bi bi-bar-chart me-2"></i>Full stats</a></li>
+        <li><a class="dropdown-item"{{ stats_href(player.id) }}><i class="bi bi-bar-chart me-2"></i>Full stats</a></li>
         {% if sees_private %}<li><a class="dropdown-item" href="{{ url_for('fitness.player_fitness', player_id=player.id) }}"><i class="bi bi-heart-pulse me-2"></i>Fitness</a></li>{% endif %}
       </ul>
     </div>
@@ -132,7 +132,7 @@
     <div class="th-list pp-section">
       {% for row in season_rows %}
       {% set e = row.entry %}
-      <a class="th-row" href="{{ url_for('stats_dashboard.player_stats', player_id=player.id, season=row.season.year) }}">
+      <a class="th-row"{{ stats_href(player.id, season=row.season.year) }}>
         <div class="th-row-text">
           <div class="th-row-title">{{ row.season.name }}{% if row.season.is_current %} <span class="th-badge read">Current</span>{% endif %}</div>
           <div class="th-row-sub">{% if squads and e and e.squad %}{{ e.squad.name }} · {% endif %}Shirt {{ e.jersey_number if e and e.jersey_number is not none else '—' }} · {{ e.status|capitalize if e else 'Not on roster' }}</div>
@@ -153,7 +153,7 @@
       {% endfor %}
     </div>
     {% else %}{{ empty('Game history will be displayed once games are recorded.') }}{% endif %}
-    <a href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}" class="btn btn-outline-primary th-btn"><i class="bi bi-bar-chart"></i>Full stats</a>
+    {% if can_see_player_stats(player.id) %}<a{{ stats_href(player.id) }} class="btn btn-outline-primary th-btn"><i class="bi bi-bar-chart"></i>Full stats</a>{% endif %}
   </section>
 
   {# Training #}
@@ -397,7 +397,7 @@
         {% endif %}
       </dl>
     </div>
-    {% if current_user.is_admin %}<a href="{{ url_for('team.edit_player', player_id=player.id) }}" class="btn btn-outline-primary th-btn"><i class="bi bi-pencil"></i>Edit Player</a>{% endif %}
+    {% if current_user.is_coach %}<a href="{{ url_for('team.edit_player', player_id=player.id) }}" class="btn btn-outline-primary th-btn"><i class="bi bi-pencil"></i>Edit Player</a>{% endif %}
   </section>
 </div>
 {% endblock %}

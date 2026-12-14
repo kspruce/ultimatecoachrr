@@ -74,7 +74,7 @@
             <div class="card">
                 <div class="card-header">
                     <h5>
-                        {% if current_user.is_admin %}
+                        {% if current_user.is_coach %}
                             Player Attendance Statistics
                         {% else %}
                             Your Attendance Statistics
@@ -98,7 +98,7 @@
                                 </thead>
                                 <tbody>
                                     {% for stat in player_stats %}
-                                        {% if current_user.is_admin or (current_user.player and current_user.player.id == stat.player.id) %}
+                                        {% if current_user.is_coach or (current_user.player and current_user.player.id == stat.player.id) %}
                                         <tr>
                                             <td>
                                                 <a href="{{ url_for('session.player_attendance', player_id=stat.player.id) }}">
@@ -124,7 +124,7 @@
                                 </tbody>
                             </table>
                         </div>
-                        {% if not current_user.is_admin and not current_user.player %}
+                        {% if not current_user.is_coach and not current_user.player %}
                             <div class="alert alert-warning">
                                 You don't have a player profile linked to your account. Please contact an administrator to link your account to a player.
                             </div>

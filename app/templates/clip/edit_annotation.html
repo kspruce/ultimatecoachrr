@@ -168,7 +168,7 @@
           <div class="mb-3">
             <label class="field-label">
               Tags <span class="field-optional">(optional)</span>
-              {% if current_user.is_admin %}
+              {% if current_user.is_coach %}
               · <a href="{{ url_for('clip.annotation_tags') }}" target="_blank"
                    style="font-size:.75rem;font-weight:400">Manage tags</a>
               {% endif %}
@@ -205,7 +205,7 @@
           </div>
 
           <!-- Target player (coaches/admins only, shown when visibility = 'specific') -->
-          {% if current_user.is_admin or current_user.is_coach %}
+          {% if current_user.is_coach %}
           <div id="target-user-wrap" class="mb-4"
                style="display:{% if annotation.visibility == 'specific' %}block{% else %}none{% endif %}">
             <label class="field-label">

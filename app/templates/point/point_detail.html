@@ -44,8 +44,8 @@
             {% if next_point %}
             <a href="{{ url_for('point.point_detail', point_id=next_point.id) }}" class="btn btn-outline-secondary" title="Point {{ next_point.point_number }}">Next <i class="bi bi-chevron-right"></i></a>
             {% endif %}
-            <a href="{{ url_for('stat.record_events', point_id=point.id) }}" class="btn btn-success">Record Stats</a>
-            <a href="{{ url_for('point.edit_point', point_id=point.id) }}" class="btn btn-outline-primary">Edit Point</a>
+            {% if current_user.is_stat_taker %}<a href="{{ url_for('stat.record_events', point_id=point.id) }}" class="btn btn-success">Record Stats</a>{% endif %}
+            {% if current_user.is_coach %}<a href="{{ url_for('point.edit_point', point_id=point.id) }}" class="btn btn-outline-primary">Edit Point</a>{% endif %}
         </div>
     </div>
 
@@ -67,7 +67,7 @@
     {% if lineups|length == 0 %}
     <div class="alert alert-warning mb-4">
         <strong>No players found for this line!</strong>
-        <a href="{{ url_for('point.edit_point', point_id=point.id) }}" class="btn btn-sm btn-warning">Edit Point to Add Players</a>
+        {% if current_user.is_coach %}<a href="{{ url_for('point.edit_point', point_id=point.id) }}" class="btn btn-sm btn-warning">Edit Point to Add Players</a>{% endif %}
     </div>
     {% endif %}
 
@@ -109,7 +109,7 @@
                     {% else %}
                     <div class="text-center text-muted mt-3">
                         <p class="mb-2">No positions recorded for this point yet.</p>
-                        <a href="{{ url_for('stat.record_events', point_id=point.id) }}" class="btn btn-primary btn-sm">Record Events</a>
+                        {% if current_user.is_stat_taker %}<a href="{{ url_for('stat.record_events', point_id=point.id) }}" class="btn btn-primary btn-sm">Record Events</a>{% endif %}
                     </div>
                     {% endif %}
                 </div>
@@ -331,7 +331,7 @@
             {% else %}
             <p class="text-center text-muted">No events recorded for this point yet.</p>
             <div class="text-center">
-                <a href="{{ url_for('stat.record_events', point_id=point.id) }}" class="btn btn-primary">Record Events</a>
+                {% if current_user.is_stat_taker %}<a href="{{ url_for('stat.record_events', point_id=point.id) }}" class="btn btn-primary">Record Events</a>{% endif %}
             </div>
             {% endif %}
         </div>
@@ -343,7 +343,7 @@
             <h5 class="mb-0">Video</h5>
             <div class="d-flex gap-2">
                 {% if clips %}<a href="{{ url_for('clip.point_clips', point_id=point.id) }}" class="btn btn-sm btn-outline-secondary">All clips ({{ clips|length }})</a>{% endif %}
-                <a href="{{ url_for('clip.add_clip', game_id=point.game_id, point_id=point.id) }}" class="btn btn-sm btn-outline-primary">Add Clip</a>
+                {% if current_user.is_coach %}<a href="{{ url_for('clip.add_clip', game_id=point.game_id, point_id=point.id) }}" class="btn btn-sm btn-outline-primary">Add Clip</a>{% endif %}
             </div>
         </div>
         <div class="card-body">

@@ -14,7 +14,7 @@
         </div>
         <div class="col-md-4 text-end">
             <div class="btn-group">
-                <a href="{{ url_for('clip.add_clip', game_id=point.game_id, point_id=point.id) }}" class="btn btn-primary">Add Clip</a>
+                {% if current_user.is_coach %}<a href="{{ url_for('clip.add_clip', game_id=point.game_id, point_id=point.id) }}" class="btn btn-primary">Add Clip</a>{% endif %}
                 <a href="{{ url_for('point.point_detail', point_id=point.id) }}" class="btn btn-secondary">Back to Point</a>
             </div>
         </div>
@@ -56,11 +56,13 @@
                     <div class="card-footer">
                         <div class="btn-group w-100">
                             <a href="{{ url_for('clip.view_clip', clip_id=clip.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                            {% if current_user.is_coach %}
                             <a href="{{ url_for('clip.edit_clip', clip_id=clip.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
                             <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ clip.id }}">Delete</button>
+                            {% endif %}
                         </div>
                         
-                        <!-- Delete Confirmation Modal -->
+                        {% if current_user.is_coach %}<!-- Delete Confirmation Modal -->
                         <div class="modal fade" id="deleteModal{{ clip.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ clip.id }}" aria-hidden="true">
                             <div class="modal-dialog">
                                 <div class="modal-content">
@@ -74,12 +76,13 @@
                                     <div class="modal-footer">
                                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                                         <form action="{{ url_for('clip.delete_clip', clip_id=clip.id) }}" method="post">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <button type="submit" class="btn btn-danger">Delete</button>
                                         </form>
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </div>{% endif %}
                     </div>
                 </div>
             </div>
@@ -87,7 +90,7 @@
         {% else %}
         <div class="col-12">
             <div class="alert alert-info">
-                No clips found for this point. <a href="{{ url_for('clip.add_clip', game_id=point.game_id, point_id=point.id) }}">Add a clip</a> to get started.
+                No clips found for this point.{% if current_user.is_coach %} <a href="{{ url_for('clip.add_clip', game_id=point.game_id, point_id=point.id) }}">Add a clip</a> to get started.{% endif %}
             </div>
         </div>
         {% endif %}

@@ -276,7 +276,7 @@
                         <tbody>
                         {% for row in plan_players %}{% set s = row.stats %}
                             <tr>
-                                <td><a href="{{ url_for('stats_dashboard.player_stats', player_id=row.player.id) }}">{{ row.player.name }}</a></td>
+                                <td><a{{ stats_href(row.player.id) }}>{{ row.player.name }}</a></td>
                                 <td class="text-end">{{ s.touches }}</td>
                                 <td class="text-end">{{ dec(s.throwaways_per_10_touches, 1) }}</td>
                                 <td class="text-end">{{ dec(s.drops_per_10_touches, 1) }}</td>
@@ -356,7 +356,7 @@
                                 <tr class="player-card o-line female">
                                     <td>{{ player.jersey_number }}</td>
                                     <td>
-                                        <a href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}">
+                                        <a{{ stats_href(player.id) }}>
                                             {{ player.name }}
                                         </a>
                                     </td>
@@ -377,7 +377,7 @@
                                 <tr class="player-card o-line male">
                                     <td>{{ player.jersey_number }}</td>
                                     <td>
-                                        <a href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}">
+                                        <a{{ stats_href(player.id) }}>
                                             {{ player.name }}
                                         </a>
                                     </td>
@@ -398,7 +398,7 @@
                                 <tr class="player-card o-line">
                                     <td>{{ player.jersey_number }}</td>
                                     <td>
-                                        <a href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}">
+                                        <a{{ stats_href(player.id) }}>
                                             {{ player.name }}
                                         </a>
                                     </td>
@@ -453,7 +453,7 @@
                                 <tr class="player-card d-line female">
                                     <td>{{ player.jersey_number }}</td>
                                     <td>
-                                        <a href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}">
+                                        <a{{ stats_href(player.id) }}>
                                             {{ player.name }}
                                         </a>
                                     </td>
@@ -474,7 +474,7 @@
                                 <tr class="player-card d-line male">
                                     <td>{{ player.jersey_number }}</td>
                                     <td>
-                                        <a href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}">
+                                        <a{{ stats_href(player.id) }}>
                                             {{ player.name }}
                                         </a>
                                     </td>
@@ -495,7 +495,7 @@
                                 <tr class="player-card d-line">
                                     <td>{{ player.jersey_number }}</td>
                                     <td>
-                                        <a href="{{ url_for('stats_dashboard.player_stats', player_id=player.id) }}">
+                                        <a{{ stats_href(player.id) }}>
                                             {{ player.name }}
                                         </a>
                                     </td>
@@ -622,7 +622,7 @@
                         <tbody>
                             {% for row in bs.leaderboard %}
                             <tr>
-                                <td><a href="{{ url_for('stats_dashboard.player_stats', player_id=row.player.id) }}">{{ row.player.name }}</a></td>
+                                <td><a{{ stats_href(row.player.id) }}>{{ row.player.name }}</a></td>
                                 <td class="text-end">{{ row.touches }}</td>
                                 <td class="text-end d-none d-sm-table-cell">{{ row.turnovers }}</td>
                                 <td class="text-end fw-bold {{ 'to-bad' if bs.handling.turnovers_per_10 and row.turnovers_per_10 >= bs.handling.turnovers_per_10 * 1.5 else ('to-ok' if bs.handling.turnovers_per_10 and row.turnovers_per_10 <= bs.handling.turnovers_per_10 * 0.5 else '') }}">{{ "%.1f"|format(row.turnovers_per_10) }}</td>
