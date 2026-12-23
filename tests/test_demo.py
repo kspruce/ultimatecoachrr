@@ -2,7 +2,7 @@
 "Try the demo" button that signs anyone in as its coach, every page of it
 opens, and nothing the demo login does is saved."""
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -21,8 +21,14 @@ SKIP = re.compile(r'pdf|discord|youtube|/auth/logout|download|/export', re.I)
 
 @pytest.fixture
 def demo(app):
-    team = build(app, today=date(2026, 11, 2))
-    return team.id
+    # Built today: the pages work out what's next from the real date, so a
+    # demo built on a fixed day runs out of upcoming games
+    return build(app).id
+
+
+def _next_game_card(opponent):
+    """The home page's lead card (the name alone is also in past results)."""
+    return f'<span class="vs">VS</span>{opponent}'
 
 
 class _Client:
@@ -95,7 +101,7 @@ def test_try_the_demo_signs_in_as_the_coach_and_every_page_opens(app, demo):
     client = _demo_client(app)
     home = client.get('/').get_data(as_text=True)
     assert 'Riverside Kites' in home and 'nothing you change is saved' in home
-    assert 'Harbour Hawks' in home  # the next game
+    assert _next_game_card('Harbour Hawks') in home
 
     play = Play.query.filter_by(team_organization_id=demo).first()
     detail = client.get(f'/playbook/plays/{play.id}')
@@ -115,6 +121,27 @@ def test_try_the_demo_signs_in_as_the_coach_and_every_page_opens(app, demo):
         if response.status_code >= 500:
             failures.append(f'{response.status_code} {url}')
     assert not failures, '\n'.join(failures)
+
+
+@pytest.mark.parametrize('today', [date(2026, 12, 23), date(2027, 1, 3)])
+def test_home_shows_the_next_game_around_new_year(app, monkeypatch, today):
+    # In late December the next game is in next year's season, not the current one
+    class FakeDate(date):
+        @classmethod
+        def today(cls):
+            return today
+
+    monkeypatch.setattr('app.utils.dashboard.date', FakeDate)
+    monkeypatch.setattr('app.utils.season.date', FakeDate)
+    team = build(app, today=today)
+    game = Game.query.filter_by(team_organization_id=team.id, date=today + timedelta(days=24),
+                                opponent='Harbour Hawks').one()
+    assert game.date.year == 2027
+    home = _demo_client(app).get('/').get_data(as_text=True)
+    assert _next_game_card('Harbour Hawks') in home
+    assert 'In 24 days' in home
+    db.session.expire_all()  # the first visit made the seasons
+    assert game.season.is_current == (today.year == 2027)
 
 
 def test_the_demo_login_cannot_change_anything(app, demo):
