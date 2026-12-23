@@ -1,0 +1,40 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block tr_content %}
+<div class="uc-page-header"><div><h1>{{ 'New trials' if is_new else 'Edit trials' }}</h1></div></div>
+<form method="post" class="hb-card tr-narrow">
+  {{ m.csrf() }}
+  <div class="mb-3"><label class="form-label" for="name">Name</label>
+    <input class="form-control" id="name" name="name" maxlength="120" required value="{{ trial.name or '' }}" placeholder="e.g. Trials 2027"></div>
+  <div class="mb-3"><label class="form-label" for="description">What should trialists know?</label>
+    <textarea class="form-control" id="description" name="description" rows="6" placeholder="Shown at the top of the registration page.">{{ trial.description or '' }}</textarea>
+    <div class="form-text">Everyone with the link sees this. You can use Markdown.</div></div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-6"><label class="form-label" for="contact_email">Email for questions <span class="hb-muted">(public)</span></label>
+      <input class="form-control" id="contact_email" name="contact_email" type="email" value="{{ trial.contact_email or '' }}"></div>
+    <div class="col-md-6"><label class="form-label" for="teams">Teams you're picking for</label>
+      <input class="form-control" id="teams" name="teams" maxlength="200" value="{{ trial.teams or '' }}" placeholder="Herd 1, Herd 2">
+      <div class="form-text">Separate with commas. You'll choose from these when you offer places.</div></div>
+  </div>
+  {% if is_new %}
+  <p class="hb-muted">You'll start with a scoring list (throwing, cutting, defence and so on) that you can change afterwards.</p>
+  {% else %}
+  <h2 class="h5 mt-4">What you're scoring</h2>
+  <p class="hb-muted">Assessors give 1 to 5 for each. Clear a name to remove it.</p>
+  {% for c in trial.criteria %}
+  <div class="row g-2 mb-2">
+    <div class="col-md-4"><input class="form-control" name="name_{{ c.id }}" maxlength="60" value="{{ c.name }}" aria-label="Name"></div>
+    <div class="col-md-8"><input class="form-control" name="desc_{{ c.id }}" maxlength="300" value="{{ c.description or '' }}" aria-label="What to look for"></div>
+  </div>
+  {% endfor %}
+  {% for n in range(new_rows) %}
+  <div class="row g-2 mb-2">
+    <div class="col-md-4"><input class="form-control" name="new_name_{{ n }}" maxlength="60" placeholder="Add another" aria-label="New name"></div>
+    <div class="col-md-8"><input class="form-control" name="new_desc_{{ n }}" maxlength="300" placeholder="What to look for" aria-label="What to look for"></div>
+  </div>
+  {% endfor %}
+  {% endif %}
+  <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">{{ 'Create' if is_new else 'Save' }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('trials.index') if is_new else url_for('trials.view', trial_id=trial.id) }}">Cancel</a></div>
+</form>
+{% endblock %}

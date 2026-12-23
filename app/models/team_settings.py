@@ -52,6 +52,10 @@ class TeamSettings(db.Model):
     scouting_enabled = db.Column(db.Boolean, default=True)
     fitness_enabled = db.Column(db.Boolean, default=True)
 
+    # Trials: planning, running and reviewing them (leaders), plus the pages
+    # trialists and guest assessors open with a link or code
+    trials_enabled = db.Column(db.Boolean, default=True, server_default=sa.true(), nullable=False)
+
     # Off by default: only teams that import a season plan switch it on
     season_plan_enabled = db.Column(db.Boolean, default=False, server_default=sa.false(), nullable=False)
     # Off by default: the Leadership hub (discussion and the handbook), for

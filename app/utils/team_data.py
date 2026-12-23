@@ -25,6 +25,8 @@ SECRET_COLUMNS = {
     'user': {'password_hash', 'totp_secret', 'totp_recovery_codes'},
     'invite_token': {'token'},
     'team_signup_invite': {'token'},
+    'trialist': {'access_code'},
+    'trial_assessor': {'access_code'},
 }
 
 

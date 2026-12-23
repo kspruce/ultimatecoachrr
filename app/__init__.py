@@ -303,6 +303,12 @@ def create_app(config_class=Config):
     from app.routes.programmes import bp as programmes_bp
     app.register_blueprint(programmes_bp)
 
+    # Trials: the leaders' pages, and the ones opened with a link or code
+    from app.routes.trials import bp as trials_bp
+    app.register_blueprint(trials_bp)
+    from app.routes.trial_public import bp as trial_public_bp
+    app.register_blueprint(trial_public_bp)
+
     # Player view: coaches see the site as a player does
     from app.routes.player_view import bp as player_view_bp
     app.register_blueprint(player_view_bp)
@@ -393,6 +399,9 @@ def create_app(config_class=Config):
             return None
         # Player view only changes what this login sees, never the team's data
         if req.blueprint == 'player_view':
+            return None
+        # Trial pages work from the link or code, whoever is logged in
+        if req.blueprint == 'trial_public':
             return None
 
         # AJAX / JSON callers

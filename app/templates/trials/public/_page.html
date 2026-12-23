@@ -1,0 +1,4 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block content %}<div class="tr-public">{% block page %}{% endblock %}</div>
+<script src="{{ url_for('static', filename='js/trials.js') }}"></script>{% endblock %}

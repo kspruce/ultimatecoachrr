@@ -1,0 +1,10 @@
+{# For assessors: what's on, what to look for, and the drill itself #}
+{% for at, a in day.run_sheet %}
+<div class="tr-sheetrow"><span class="tr-time">{{ at.strftime('%H:%M') if at else '' }}</span>
+  <div><strong><i class="bi {{ a.icon }}" aria-hidden="true"></i> {{ a.title }}</strong>{% if a.minutes %} <span class="hb-muted">{{ a.minutes }} min</span>{% endif %}
+  {% if a.look_for %}<div>Look for: {{ a.look_for|nl2br }}</div>{% endif %}
+  {% set drill = a.saved_drill %}{% if drill and (drill.description or drill.setup_instructions or drill.first_diagram) %}
+  <details><summary class="small">How the drill works</summary>
+    {% if drill.first_diagram and (drill.first_diagram.image_url or drill.first_diagram.svg_url) %}<img class="tr-diagram" loading="lazy" src="{{ drill.first_diagram.image_url or drill.first_diagram.svg_url }}" alt="Diagram of {{ drill.title }}">{% endif %}
+    {% if drill.setup_instructions %}<div>{{ drill.setup_instructions|markdown }}</div>{% endif %}{% if drill.description %}<div>{{ drill.description|markdown }}</div>{% endif %}</details>{% endif %}</div></div>
+{% endfor %}

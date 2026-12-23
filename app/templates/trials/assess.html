@@ -1,0 +1,50 @@
+{% extends "trials/_layout.html" %}
+{# The scoring page, for leaders (their login) and guest assessors (their code).
+   Every change saves on its own, and waits on the phone if there's no signal. #}
+{% block tr_content %}{% endblock %}
+{% block content %}
+<div class="tr-top"><a href="{{ back }}"><i class="bi bi-chevron-left"></i> Back</a>
+  <span id="tr-save" class="tr-save ms-auto" role="status">Saves as you go</span></div>
+<h1 class="tr-title">{{ day.label }} <span class="hb-muted">{{ trial.name }}</span></h1>
+
+{% if day.activities %}
+<details class="hb-card mb-3"><summary class="fw-bold">Run sheet</summary>{% include "trials/_run_sheet.html" %}</details>
+{% endif %}
+
+{% if not people %}
+<div class="hb-card">Nobody is down for this date yet. Once people register or are checked in, they'll show here.</div>
+{% else %}
+<div id="tr-sheet" data-url="{{ save_url }}" data-author="{{ author_key }}" data-csrf-url="{{ url_for('trial_public.csrf') }}">
+{% if tests %}<div class="hb-tabs mb-3" role="tablist"><button type="button" class="tr-tab active" data-view="score">Score players</button>
+  {% for a in tests %}<button type="button" class="tr-tab" data-view="test-{{ a.id }}">{{ a.title }}</button>{% endfor %}</div>{% endif %}
+<div class="tr-find"><input class="form-control" id="tr-search" type="search" placeholder="Bib or name" aria-label="Find by bib or name">
+  {% if groups %}<select class="form-select w-auto" id="tr-group" aria-label="Group"><option value="">All groups</option>{% for g in groups %}<option value="{{ g }}">Group {{ g }}</option>{% endfor %}</select>{% endif %}</div>
+
+<div data-panel="score">
+{% for s in people %}{% set t = s.trialist %}{% set note = notes.get(t.id) %}
+<details class="tr-person" data-find="{{ t.bib or '' }} {{ t.name|lower }}" data-group="{{ s.group or '' }}" data-trialist="{{ t.id }}">
+  <summary><span class="tr-bib">{{ t.bib or '–' }}</span><span class="tr-person-name">{{ t.name }}<br><span class="hb-muted small">{{ [t.matchup_short, t.position_label, 'Group ' ~ s.group if s.group else '', '' if s.attended else 'not checked in']|select|join(' · ') }}</span></span>
+    <span class="tr-done hb-muted small"><b>0</b>/{{ criteria|length }}</span></summary>
+  {% for c in criteria %}
+  <div class="tr-score"><div><strong>{{ c.name }}</strong>{% if c.description %}<br><span class="hb-muted small">{{ c.description }}</span>{% endif %}</div>
+    <div class="tr-dots" role="group" aria-label="{{ c.name }} for {{ t.name }}" data-field="score" data-id="{{ c.id }}">
+      {% for n in range(1, 6) %}<button type="button" value="{{ n }}" aria-pressed="{{ 'true' if scores.get((t.id, c.id)) == n else 'false' }}">{{ n }}</button>{% endfor %}</div></div>
+  {% endfor %}
+  <label class="form-label mt-2" for="note-{{ t.id }}">Your notes</label>
+  <textarea class="form-control" id="note-{{ t.id }}" rows="2" maxlength="4000" data-field="note">{{ note.body or '' if note else '' }}</textarea>
+  <button type="button" class="tr-standout" data-field="standout" aria-pressed="{{ 'true' if note and note.standout else 'false' }}"><i class="bi bi-star-fill"></i> Standout</button>
+</details>
+{% endfor %}
+</div>
+{% for a in tests %}
+<div data-panel="test-{{ a.id }}" hidden>
+  <p class="hb-muted">{{ a.result_unit }}{% if a.lower_is_better %}, lower is better{% endif %}. One result each, shared by all the assessors.</p>
+  {% for s in people %}{% set t = s.trialist %}
+  <div class="tr-testrow" data-find="{{ t.bib or '' }} {{ t.name|lower }}" data-group="{{ s.group or '' }}" data-trialist="{{ t.id }}"><span class="tr-bib">{{ t.bib or '–' }}</span><label for="r-{{ a.id }}-{{ t.id }}">{{ t.name }}</label>
+    {% set value = results.get((a.id, t.id)) %}<input class="form-control" id="r-{{ a.id }}-{{ t.id }}" inputmode="decimal" data-field="result" data-id="{{ a.id }}" value="{{ '%.10g'|format(value) if value is not none else '' }}"></div>
+  {% endfor %}</div>
+{% endfor %}
+</div>
+{% endif %}
+<script src="{{ url_for('static', filename='js/trials.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "trials/public/_page.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block page %}
+<p class="hb-label mb-1">{{ club.name }} · {{ trial.name }}</p><h1 class="tr-title">Hi {{ assessor.name }}, thanks for helping</h1>
+<p>Pick the date to see its run sheet and score players. Only {{ club.name }}'s coaches and captains see what you write; you won't see anyone else's scores.</p>
+<section class="hb-card mb-3"><h2>Dates</h2>
+  {% for d in trial.days %}<a class="tr-dayrow" href="{{ url_for('trial_public.assess_day', code=assessor.access_code, day_id=d.id) }}"><span>{{ m.when(d) }}{% if d.date == today %} <span class="tr-pill tr-open">Today</span>{% endif %}</span><span class="text-nowrap">Score <i class="bi bi-chevron-right"></i></span></a>
+  {% else %}<p class="hb-muted mb-0">No dates yet.</p>{% endfor %}</section>
+<section class="hb-card"><h2>How to score</h2><p>1 to 5 for each of these. Leave out anything you didn't see.</p>
+  <ul class="mb-0">{% for c in trial.criteria %}<li><strong>{{ c.name }}</strong>{% if c.description %} <span class="hb-muted">{{ c.description }}</span>{% endif %}</li>{% endfor %}</ul></section>
+{% endblock %}

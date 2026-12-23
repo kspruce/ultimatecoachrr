@@ -1,0 +1,89 @@
+/* Trials. Colours come from theme.css tokens; cards and tabs reuse handbook.css. */
+.tr-top { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem; }
+.tr-home { font-family: var(--font-serif); font-size: 1.3rem; color: var(--ink); text-decoration: none; }
+.tr-home .bi { color: var(--club-ink); }
+.tr-title { font-family: var(--font-serif); font-weight: 400; font-size: clamp(1.6rem, 4vw, 2rem); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.tr-title .hb-muted { font-size: 1rem; font-family: var(--font-sans); }
+.tr-pill { display: inline-block; padding: .1rem .6rem; border-radius: 999px; background: var(--sunken); color: var(--ink-2); font: 700 .76rem/1.6 var(--font-sans); }
+.tr-open, .tr-out-offer { background: var(--ok-soft); color: var(--ok); }
+.tr-draft, .tr-out-maybe { background: var(--warn-soft); color: var(--ink); }
+.tr-ok { color: var(--ok); }
+.tr-star { color: var(--accent-ink); white-space: nowrap; }
+
+.tr-narrow { max-width: 760px; }
+.tr-public { max-width: 680px; margin: 0 auto; }
+.tr-list, .tr-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; min-width: 0; }
+.tr-card { color: var(--ink); text-decoration: none; }
+.tr-card:hover { border-color: var(--club-ink); }
+.tr-cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 992px) { .tr-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.tr-list h2, .tr-stack h2, .tr-public h2, .tr-head h2 { font-family: var(--font-serif); font-weight: 400; font-size: 1.25rem; margin: 0 0 .5rem; }
+.tr-card h2, .tr-head h2 { margin: 0; }
+.tr-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+
+.tr-dayrow, .tr-mydate { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 0; border-top: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
+.tr-mydate { flex-wrap: wrap; }
+a.tr-dayrow:hover { color: var(--club-ink); }
+.tr-count { text-align: right; white-space: nowrap; }
+.tr-assessor, .tr-note { padding: .65rem 0; border-top: 1px solid var(--rule); }
+.tr-copy input { font-size: .85rem; }
+.tr-code { font-size: 1.6rem; font-weight: 700; letter-spacing: .12em; margin: 0; }
+.tr-codebox { text-transform: uppercase; letter-spacing: .12em; }
+.tr-codebox::placeholder { opacity: .4; }
+.tr-hp { position: absolute; left: -9999px; }
+.tr-result { border-color: var(--club-ink); }
+
+/* Run sheet */
+.tr-item { border-top: 1px solid var(--rule); padding: .6rem 0; }
+.tr-item > summary { display: flex; gap: .6rem; align-items: center; cursor: pointer; list-style: none; }
+.tr-item-title { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.tr-time { flex: none; width: 3.2rem; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.tr-add { border-top: 1px solid var(--rule); padding-top: .75rem; }
+.tr-add > summary { cursor: pointer; font-weight: 600; color: var(--club-ink); }
+.tr-sheetrow { display: flex; gap: .6rem; padding: .5rem 0; }
+.tr-diagram { display: block; max-width: 100%; max-height: 320px; margin: .5rem 0; background: #fff; border-radius: var(--radius-sm); }
+
+/* Register */
+.tr-register { display: grid; gap: .4rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.tr-reg { display: flex; align-items: center; gap: .6rem; padding: .4rem .6rem; border: 1px solid var(--rule); border-radius: var(--radius-sm); min-width: 0; }
+.tr-reg.out { opacity: .6; }
+.tr-reg a { color: var(--ink); overflow-wrap: anywhere; min-width: 0; }
+.tr-reg form { margin: 0; }
+.tr-tick { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 2px solid var(--rule-strong); background: transparent; color: transparent; }
+.tr-reg.here { background: var(--ok-soft); border-color: var(--ok); }
+.tr-reg.here .tr-tick { background: var(--ok); border-color: var(--ok); color: var(--on-status); }
+.tr-bib { display: inline-block; flex: none; min-width: 2.2rem; padding: .1rem .35rem; border-radius: 6px; background: var(--club); color: var(--on-club); text-align: center; font: 700 1rem/1.5 var(--font-sans); }
+
+/* Tables */
+.tr-scroll { overflow-x: auto; padding: .5rem; }
+.tr-table { color: var(--ink); }
+.tr-table th { white-space: nowrap; font-size: .82rem; }
+.tr-table th a { color: inherit; text-decoration: none; }
+.tr-table th a.on { color: var(--club-ink); text-decoration: underline; }
+.tr-table td { vertical-align: middle; font-variant-numeric: tabular-nums; }
+.tr-review td:nth-child(2) { min-width: 11rem; }
+.tr-overall { font-weight: 700; font-size: 1.15rem; }
+.tr-bulk { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: .75rem; }
+
+/* Scoring */
+.tr-save { font-size: .85rem; font-weight: 600; color: var(--ink-2); }
+.tr-save.saved { color: var(--ok); } .tr-save.waiting { color: var(--ink); background: var(--warn-soft); padding: .15rem .6rem; border-radius: 999px; }
+.tr-save.failed { color: var(--bad); }
+.tr-tab { flex: none; padding: .45rem .95rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--card); color: var(--ink-2); font-weight: 600; font-size: .9rem; }
+.tr-tab.active { background: var(--club); border-color: var(--club); color: var(--on-club); }
+.tr-find { display: flex; gap: .5rem; margin-bottom: .75rem; max-width: 760px; }
+.tr-person { max-width: 760px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--card); padding: .6rem .8rem; margin-bottom: .5rem; }
+.tr-person > summary { display: flex; align-items: center; gap: .75rem; cursor: pointer; list-style: none; }
+.tr-person > summary::-webkit-details-marker, .tr-item > summary::-webkit-details-marker { display: none; }
+.tr-person-name { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.tr-person-name .small { font-weight: 400; }
+.tr-score { display: flex; justify-content: space-between; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; padding: .6rem 0; border-top: 1px solid var(--rule); }
+.tr-person > summary + .tr-score { margin-top: .6rem; }
+.tr-dots { display: flex; gap: .4rem; }
+.tr-dots button { width: 2.75rem; height: 2.75rem; border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); background: var(--card); color: var(--ink); font-weight: 700; }
+.tr-dots button[aria-pressed=true] { background: var(--club); border-color: var(--club); color: var(--on-club); }
+.tr-standout { margin-top: .6rem; padding: .5rem 1rem; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--card); color: var(--ink-2); font-weight: 600; }
+.tr-standout[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.tr-testrow { display: flex; align-items: center; gap: .75rem; max-width: 760px; padding: .4rem 0; border-bottom: 1px solid var(--rule); }
+.tr-testrow label { flex: 1; } .tr-testrow input { width: 6.5rem; }
+.tr-person[hidden], .tr-testrow[hidden] { display: none; }

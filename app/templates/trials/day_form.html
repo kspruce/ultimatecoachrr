@@ -1,0 +1,33 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block tr_content %}
+<div class="uc-page-header"><div><h1>{{ 'Add a date' if is_new else 'Edit ' ~ day.label }}</h1></div></div>
+<form method="post" class="hb-card tr-narrow">
+  {{ m.csrf() }}
+  <div class="row g-3 mb-3">
+    <div class="col-md-4"><label class="form-label" for="date">Date</label>
+      <input class="form-control" type="date" id="date" name="date" required value="{{ day.date.isoformat() if day.date else '' }}"></div>
+    <div class="col-6 col-md-4"><label class="form-label" for="start_time">Starts</label>
+      <input class="form-control" type="time" id="start_time" name="start_time" value="{{ day.start_time.strftime('%H:%M') if day.start_time else '' }}"></div>
+    <div class="col-6 col-md-4"><label class="form-label" for="end_time">Ends</label>
+      <input class="form-control" type="time" id="end_time" name="end_time" value="{{ day.end_time.strftime('%H:%M') if day.end_time else '' }}"></div>
+    <div class="col-12"><label class="form-label" for="location">Where</label>
+      <input class="form-control" id="location" name="location" maxlength="200" value="{{ day.location or '' }}" placeholder="Battersea Park"></div>
+  </div>
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="invite_only" name="invite_only" {{ 'checked' if day.invite_only }}>
+    <label class="form-check-label" for="invite_only"><strong>Invite only</strong><br><span class="hb-muted">Listed as a closed trial. Only people you invite can say they're coming.</span></label></div>
+  <div class="mb-3"><label class="form-label" for="info">For trialists</label>
+    <textarea class="form-control" id="info" name="info" rows="3" placeholder="Where to meet, what to bring">{{ day.info or '' }}</textarea></div>
+  <div class="mb-3"><label class="form-label" for="coach_notes">Notes for leaders only</label>
+    <textarea class="form-control" id="coach_notes" name="coach_notes" rows="3" placeholder="Pitches, kit, who's running what">{{ day.coach_notes or '' }}</textarea></div>
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="show_plan" name="show_plan" {{ 'checked' if day.show_plan }}>
+    <label class="form-check-label" for="show_plan">Show trialists the run sheet <span class="hb-muted">(times and titles, not what you're looking for)</span></label></div>
+  <div class="d-flex gap-2 flex-wrap"><button class="btn btn-primary">Save</button>
+    {% if is_new %}<button class="btn btn-outline-primary" name="another" value="1">Save and add another</button>{% endif %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('trials.view', trial_id=trial.id) if is_new else url_for('trials.day', day_id=day.id) }}">Cancel</a></div>
+</form>
+{% if not is_new %}
+<form method="post" class="mt-3" action="{{ url_for('trials.delete_day', day_id=day.id) }}"
+      onsubmit="return confirm('Delete this date, with its run sheet, register and scores?')">{{ m.csrf() }}<button class="btn btn-sm btn-link text-danger">Delete this date</button></form>
+{% endif %}
+{% endblock %}

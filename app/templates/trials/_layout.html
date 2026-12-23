@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/handbook.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trials.css') }}">
+{% endblock %}
+{% block content %}
+{% if trial and trial.id %}
+<div class="tr-top">
+  <a class="tr-home" href="{{ url_for('trials.view', trial_id=trial.id) }}"><i class="bi bi-person-check-fill"></i> {{ trial.name }}</a>
+  <span class="tr-pill tr-{{ trial.status }}">{{ trial.status_label }}</span>
+  <a class="ms-auto small" href="{{ url_for('trials.index') }}">All trials</a>
+</div>
+<nav class="hb-tabs" aria-label="Trials">
+  {% set ep = request.endpoint %}
+  <a href="{{ url_for('trials.view', trial_id=trial.id) }}" class="{{ 'active' if ep in ('trials.view', 'trials.edit', 'trials.new_day') }}">Overview</a>
+  {% for d in trial.days %}
+  <a href="{{ url_for('trials.day', day_id=d.id) }}" class="{{ 'active' if day and day.id == d.id }}">{% if d.invite_only %}<i class="bi bi-lock-fill" title="Invite only"></i> {% endif %}{{ d.label }}</a>
+  {% endfor %}
+  <a href="{{ url_for('trials.people', trial_id=trial.id) }}" class="{{ 'active' if ep in ('trials.people', 'trials.person') }}">Trialists</a>
+  <a href="{{ url_for('trials.review', trial_id=trial.id) }}" class="{{ 'active' if ep == 'trials.review' }}">Review</a>
+</nav>
+{% endif %}
+{% block tr_content %}{% endblock %}
+{% endblock %}
