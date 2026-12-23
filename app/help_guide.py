@@ -131,6 +131,19 @@ FEATURES = [
                      "Players' questions (\"Ask the leaders\") show under From players: reply to them, or add a leaders-only note"),
             pages=('leadership.', 'handbook.')),
 
+    Feature('trials', 'Trials', 'bi-person-check-fill', 'Plan, run and review your club trials. '
+            'Trialists and guest assessors need no account, and nobody is added to the roster.',
+            'trials.index', 'Trials', 'plan', flag='trials_enabled', coach_only=True,
+            steps=_m('Create your trials, add each date and mark any that are invite only',
+                     'Share the registration link; each trialist gets a page and an access code of their own',
+                     'Build each day\'s run sheet from your drills, and give timed or counted ones a result to write down',
+                     'Add guest assessors: their code opens the scoring page and nothing else in the club',
+                     'Under <em>Groups &amp; assessors</em>, make groups and say who watches which, all day or drill by drill',
+                     'On the day, check people in, hand out bibs and score from your phone',
+                     'Prefer paper? <em>Print</em> makes the schedule and a sheet per drill and assessor; photograph a filled-in sheet (its QR code files it) and type it up beside the picture',
+                     'Afterwards compare everyone, invite people to a closed trial, then record decisions and release them'),
+            pages=('trials.', 'trial_public.')),
+
     # ── Run training ─────────────────────────────────────────
     Feature('sessions', 'Session Plans', 'bi-calendar-check', "Regular training dates, who's "
             'coming, plans and attendance.', 'session.index', 'Session Plans', 'training',
@@ -243,7 +256,7 @@ BY_FLAG = {f.flag: f for f in FEATURES if f.flag}
 FEATURE_GROUPS = [
     ('Core', ['stats_enabled', 'gameday_enabled']),
     ('Coaching', ['playbook_enabled', 'theory_enabled', 'drills_enabled', 'sessions_enabled',
-                  'season_plan_enabled', 'leadership_handbook_enabled']),
+                  'season_plan_enabled', 'trials_enabled', 'leadership_handbook_enabled']),
     ('Analysis', ['clip_enabled', 'scouting_enabled', 'fitness_enabled']),
 ]
 FLAGS = [flag for _, flags in FEATURE_GROUPS for flag in flags]
@@ -251,7 +264,7 @@ FLAG_LABELS = {
     'stats_enabled': 'Stats', 'gameday_enabled': 'Game day', 'playbook_enabled': 'Playbook',
     'theory_enabled': 'Theory', 'drills_enabled': 'Drills', 'sessions_enabled': 'Sessions',
     'season_plan_enabled': 'Season plan', 'leadership_handbook_enabled': 'Leadership hub',
-    'clip_enabled': 'Clips', 'scouting_enabled': 'Scouting', 'fitness_enabled': 'Fitness',
+    'trials_enabled': 'Trials', 'clip_enabled': 'Clips', 'scouting_enabled': 'Scouting', 'fitness_enabled': 'Fitness',
 }
 
 # Starting points on the Features page; the coach can still change any switch
@@ -259,10 +272,10 @@ PRESETS = [
     {'key': 'everything', 'name': 'Everything', 'hint': 'Every feature on',
      'flags': FLAGS},
     {'key': 'competitive', 'name': 'Competitive club',
-     'hint': 'Training, a season plan, playbook, game day, stats, clips and scouting',
+     'hint': 'Training, a season plan, trials, playbook, game day, stats, clips and scouting',
      'flags': ['stats_enabled', 'gameday_enabled', 'playbook_enabled', 'theory_enabled',
-               'drills_enabled', 'sessions_enabled', 'season_plan_enabled', 'clip_enabled',
-               'scouting_enabled', 'fitness_enabled']},
+               'drills_enabled', 'sessions_enabled', 'season_plan_enabled', 'trials_enabled',
+               'clip_enabled', 'scouting_enabled', 'fitness_enabled']},
     {'key': 'training', 'name': 'Training team',
      'hint': 'Sessions, a season plan, drills, playbook, theory and fitness; no stats',
      'flags': ['playbook_enabled', 'theory_enabled', 'drills_enabled', 'sessions_enabled',

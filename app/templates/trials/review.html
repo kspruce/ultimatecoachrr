@@ -1,0 +1,57 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% macro head(key, label) %}<th><a href="{{ url_for('trials.review', trial_id=trial.id, **dict(args, sort=key)) }}" class="{{ 'on' if filters.sort == key }}">{{ label }}</a></th>{% endmacro %}
+{% block tr_content %}
+<div class="uc-page-header"><div><h1>Review</h1><p>{{ 'What each assessor wrote, side by side.' if show_notes else 'Averages across every assessor. Tap a heading to sort by it.' }}</p></div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('trials.export', trial_id=trial.id, **args) }}"><i class="bi bi-download"></i> Spreadsheet</a></div>
+{% set kept = dict(args) %}{% set _ = kept.pop('view', none) %}
+<div class="hb-tabs mb-3"><a href="{{ url_for('trials.review', trial_id=trial.id, **kept) }}" class="{{ 'active' if not show_notes }}">Scores</a><a href="{{ url_for('trials.review', trial_id=trial.id, view='notes', **kept) }}" class="{{ 'active' if show_notes }}">Notes</a></div>
+<form class="d-flex gap-2 flex-wrap mb-3" method="get">
+  {% if show_notes %}<input type="hidden" name="view" value="notes">{% endif %}
+  <input type="hidden" name="sort" value="{{ filters.sort }}">
+  <select class="form-select form-select-sm w-auto" name="day" aria-label="Date" onchange="this.form.submit()"><option value="">All dates</option>{% for d in trial.days %}<option value="{{ d.id }}" {{ 'selected' if filters.day_id == d.id }}>{{ d.label }}</option>{% endfor %}</select>
+  <select class="form-select form-select-sm w-auto" name="matchup" aria-label="Match-up" onchange="this.form.submit()"><option value="">Everyone</option>{% for key, label in Trialist.MATCHUPS %}<option value="{{ key }}" {{ 'selected' if filters.matchup == key }}>{{ label }}</option>{% endfor %}</select>
+  <select class="form-select form-select-sm w-auto" name="outcome" aria-label="Decision" onchange="this.form.submit()"><option value="">Any decision</option>{% for key, label in Trialist.OUTCOMES + [('none', 'Not decided')] %}<option value="{{ key }}" {{ 'selected' if filters.outcome == key }}>{{ label }} ({{ counts[key] }})</option>{% endfor %}</select>
+</form>
+{% if rows %}
+<form method="post" action="{{ url_for('trials.review_apply', trial_id=trial.id) }}">{{ m.csrf() }}
+{% if show_notes %}<div class="hb-card tr-scroll"><table class="table tr-table tr-notes mb-0">
+  <thead><tr><th><input type="checkbox" class="form-check-input" data-check-all aria-label="Tick everyone"></th>{{ head('name', 'Name') }}{{ head('verdict', 'Verdicts') }}{{ head('tier', 'Tier') }}{% for d, key, name in columns %}<th>{{ name }}<br><span class="hb-muted">{{ d.label }}</span></th>{% endfor %}<th>To work on</th><th>Decision</th></tr></thead>
+  <tbody>{% for r in rows %}{% set t = r.trialist %}<tr>
+    <td><input type="checkbox" class="form-check-input" name="trialist" value="{{ t.id }}" aria-label="{{ t.name }}"></td>
+    <td><a href="{{ url_for('trials.person', trialist_id=t.id) }}">{{ t.name }}</a><br><span class="hb-muted small">{{ ['#' ~ t.bib if t.bib else '', t.matchup_short, t.position_label]|select|join(' · ') }}</span></td>
+    <td>{{ m.votes(r, VERDICTS) }}</td><td>{{ t.tier or '' }}</td>
+    {% for d, key, name in columns %}<td class="tr-said">{{ m.said(notes_by(t, d, key), VERDICTS) }}</td>{% endfor %}
+    <td class="tr-said">{{ t.work_on or '' }}</td><td>{% if t.outcome %}<span class="tr-pill tr-out-{{ t.outcome }}">{{ t.outcome_label }}{% if t.outcome_team %}: {{ t.outcome_team }}{% endif %}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="hb-card tr-scroll"><table class="table tr-table tr-review mb-0">
+  <thead><tr><th><input type="checkbox" class="form-check-input" data-check-all aria-label="Tick everyone"></th>{{ head('name', 'Name') }}{{ head('overall', 'Overall') }}
+    {% for c in trial.criteria %}{{ head('c' ~ c.id, c.name) }}{% endfor %}{% for a in tests %}{{ head('t' ~ a.id, a.title ~ ' (' ~ a.result_unit ~ ')') }}{% endfor %}<th>Assessors</th>{{ head('verdict', 'Verdicts') }}{{ head('tier', 'Tier') }}<th>Decision</th></tr></thead>
+  <tbody>{% for r in rows %}{% set t = r.trialist %}<tr>
+    <td><input type="checkbox" class="form-check-input" name="trialist" value="{{ t.id }}" aria-label="{{ t.name }}"></td>
+    <td><a href="{{ url_for('trials.person', trialist_id=t.id) }}">{{ t.name }}</a>{% if r.standouts %} <span class="tr-star" title="Marked as a standout"><i class="bi bi-star-fill"></i> {{ r.standouts }}</span>{% endif %}
+      <br><span class="hb-muted small">{{ ['#' ~ t.bib if t.bib else '', t.matchup_short, t.position_label, 'In the club' if t.in_club else '']|select|join(' · ') }}{% if r.notes %} · {{ r.notes }} note{{ '' if r.notes == 1 else 's' }}{% endif %}</span></td>
+    <td class="tr-overall">{{ m.stat(r.overall) }}</td>
+    {% for c in trial.criteria %}<td>{{ m.stat(r.averages[c.id]) }}</td>{% endfor %}{% for a in tests %}<td>{{ m.number(r.results.get(a.id)) }}</td>{% endfor %}
+    <td>{{ r.assessors }}</td><td class="text-nowrap">{{ m.votes(r, VERDICTS) }}</td><td>{{ t.tier or '' }}</td><td>{% if t.outcome %}<span class="tr-pill tr-out-{{ t.outcome }}">{{ t.outcome_label }}{% if t.outcome_team %}: {{ t.outcome_team }}{% endif %}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+<div class="tr-bulk"><label for="bulk">With the people ticked:</label>
+  <select class="form-select w-auto" id="bulk" name="action" required><option value="">Choose…</option>
+    <optgroup label="Invite to">{% for d in trial.days %}<option value="invite:{{ d.id }}">{{ d.label }}{% if d.invite_only %} (closed trial){% endif %}</option>{% endfor %}</optgroup>
+    <optgroup label="Decide">{% for team in trial.team_list %}<option value="decide:offer:{{ team }}">Offer a place: {{ team }}</option>{% else %}<option value="decide:offer">Offer a place</option>{% endfor %}
+      <option value="decide:maybe">Maybe</option><option value="decide:no">Not this time</option><option value="decide:none">Clear the decision</option></optgroup>
+    <optgroup label="Tier">{% for n in Trialist.TIERS %}<option value="tier:{{ n }}">Tier {{ n }}</option>{% endfor %}<option value="tier:">No tier</option></optgroup></select>
+  <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="email" id="bulk-email"><label class="form-check-label" for="bulk-email">Email invitations</label></div>
+  <button class="btn btn-primary">Apply</button></div>
+</form>
+{% else %}<div class="hb-card">Nobody to show{{ ' with those filters' if filters.matchup or filters.outcome or filters.day_id else ' yet' }}.</div>{% endif %}
+
+<section class="hb-card tr-narrow mt-4"><h2 class="h5">Results for trialists</h2>
+  {% if trial.results_released_at %}<p>Released {{ trial.results_released_at.strftime('%-d %b %Y') }}. Each person sees only their own decision and feedback.</p>
+  <form method="post" action="{{ url_for('trials.release', trial_id=trial.id) }}">{{ m.csrf() }}<button class="btn btn-outline-secondary" name="release" value="0">Hide again</button></form>
+  {% else %}<p>Nobody sees anything until you release results. Then each person sees their own decision and feedback on their page: never scores, notes, or a "maybe".
+    {% if counts.maybe + counts.none %}<strong>{{ counts.maybe + counts.none }} still undecided.</strong>{% endif %}</p>
+  <form method="post" action="{{ url_for('trials.release', trial_id=trial.id) }}" onsubmit="return confirm('Show everyone their result now?')">{{ m.csrf() }}
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="email" id="release-email"><label class="form-check-label" for="release-email">Email everyone with a decision a link to their page</label></div>
+    <button class="btn btn-primary" name="release" value="1">Release results</button></form>{% endif %}</section>
+<script src="{{ url_for('static', filename='js/trials.js') }}"></script>
+{% endblock %}

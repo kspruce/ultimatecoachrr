@@ -1,0 +1,45 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% macro watch(key, name, activity, title) %}
+{% set value = assigned.get((key, activity.id if activity else none)) %}
+<select class="form-select form-select-sm" name="w_{{ key }}_{{ activity.id if activity else 'all' }}" aria-label="{{ name }}: {{ title }}">
+  <option value="">{{ 'Same as all day' if activity else 'Not set' }}</option>
+  <option value="0" {{ 'selected' if value == 0 }}>Everyone</option>
+  {% for g in day.groups %}<option value="{{ g }}" {{ 'selected' if value == g }}>{{ day.group_name(g) }}</option>{% endfor %}
+  {% if activity %}<option value="-1" {{ 'selected' if value == -1 }}>Nobody</option>{% endif %}
+</select>
+{% endmacro %}
+{% block tr_content %}
+<div class="uc-page-header"><div><h1>Groups &amp; assessors</h1><p>{{ day.label }}. The printed sheets and everyone's scoring page follow what you set here.</p></div>
+  <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ url_for('trials.day', day_id=day.id) }}">Back to {{ day.label }}</a>
+    <a class="btn btn-primary" href="{{ url_for('trials.print_day', day_id=day.id) }}"><i class="bi bi-printer"></i> Print</a></div></div>
+
+<form method="post" action="{{ url_for('trials.groups', day_id=day.id) }}" class="hb-card mb-3 d-flex gap-2 align-items-center flex-wrap">{{ m.csrf() }}
+  <label for="group-count">Deal everyone into</label><input class="form-control form-control-sm" style="width:4.5rem" id="group-count" name="count" type="number" min="1" max="20" value="{{ day.groups|length or 4 }}">
+  <button class="btn btn-sm btn-outline-primary" {% if day.groups %}onclick="return confirm('Make new groups? This replaces the current ones.')"{% endif %}>even groups</button>
+  <span class="hb-muted small">Spreads match-ups and positions. Uses whoever is checked in, or everyone coming if nobody is yet.</span></form>
+
+<form method="post" action="{{ url_for('trials.save_groups', day_id=day.id) }}">{{ m.csrf() }}
+<section class="hb-card mb-3"><h2 class="h5">Groups</h2>
+  <div class="d-flex gap-2 flex-wrap mb-3">
+    <div><label class="form-label small" for="how-many">How many</label><input class="form-control form-control-sm" style="width:5rem" id="how-many" name="group_count" type="number" min="0" max="20" value="{{ day.groups|length }}"></div>
+    {% for g in day.groups %}<div><label class="form-label small" for="name-{{ g }}">Group {{ g }}</label>
+      <input class="form-control form-control-sm" style="width:8rem" id="name-{{ g }}" name="name_{{ g }}" maxlength="30" value="{{ day.group_name(g) }}"></div>{% endfor %}</div>
+  {% if people %}
+  <div class="tr-groups">
+  {% for g in day.groups + [none] %}{% set members = people|selectattr('group', 'equalto', g)|list %}
+    {% if g or members %}<div><h3 class="h6">{{ day.group_name(g) if g else 'No group' }} <span class="hb-muted">{{ members|length }}</span></h3>
+    {% for s in members %}{% set t = s.trialist %}<div class="tr-member"><span class="tr-bib">{{ t.bib or '–' }}</span><label for="g-{{ s.id }}">{{ t.name }}<br><span class="hb-muted small">{{ [t.matchup_short, t.position_label]|select|join(' · ') }}</span></label>
+      <select class="form-select form-select-sm" id="g-{{ s.id }}" name="g_{{ s.id }}"><option value="">None</option>{% for o in day.groups %}<option value="{{ o }}" {{ 'selected' if o == g }}>{{ day.group_name(o) }}</option>{% endfor %}</select></div>{% endfor %}</div>{% endif %}
+  {% endfor %}</div>
+  {% else %}<p class="hb-muted mb-0">Nobody is down for this date yet.</p>{% endif %}
+</section>
+
+<section class="hb-card mb-3"><h2 class="h5">Who watches whom</h2>
+  <p class="hb-muted">Set a group for the whole day, then change any drill where they swap. Missing someone? <a href="{{ url_for('trials.view', trial_id=trial.id) }}#assessors">Add a guest assessor</a>.</p>
+  <div class="tr-scroll p-0"><table class="table tr-table tr-watch mb-0"><thead><tr><th>Assessor</th><th>All day</th>{% for a in day.watched %}<th>{{ a.title }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for key, name in assessors.items() %}<tr><td>{{ name }}{% if key[0] == 'a' %} <span class="tr-pill">Guest</span>{% endif %}</td><td>{{ watch(key, name, none, 'all day') }}</td>{% for a in day.watched %}<td>{{ watch(key, name, a, a.title) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  {% if not day.watched %}<p class="hb-muted mt-2 mb-0">Add drills, games or tests to the run sheet to set them one by one.</p>{% endif %}</section>
+<button class="btn btn-primary">Save groups and assessors</button>
+</form>
+{% endblock %}

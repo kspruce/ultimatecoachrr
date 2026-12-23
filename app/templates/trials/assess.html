@@ -1,0 +1,71 @@
+{% extends "trials/_layout.html" %}
+{# The scoring page, for leaders (their login) and guest assessors (their code).
+   Every change saves on its own, and waits on the phone if there's no signal. #}
+{% block tr_content %}{% endblock %}
+{% block content %}
+<div class="tr-top"><a href="{{ back }}"><i class="bi bi-chevron-left"></i> Back</a>
+  <span id="tr-save" class="tr-save ms-auto" role="status">Saves as you go</span></div>
+{% if scan %}
+<div class="tr-head flex-wrap"><h1 class="tr-title mb-0">Type up {{ scan.author_name }}'s sheet <span class="hb-muted">{{ day.label }}</span></h1>
+  <form method="post" action="{{ url_for('trials.scan', scan_id=scan.id) }}" class="d-flex gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary btn-sm" name="action" value="{{ 'undo' if scan.typed_up else 'done' }}">{{ 'Not finished after all' if scan.typed_up else 'Mark as typed up' }}</button>
+    <button class="btn btn-link btn-sm text-danger" name="action" value="delete" onclick="return confirm('Delete this picture? What you\'ve typed stays.')">Delete picture</button></form></div>
+<p class="hb-muted">Everything saves as {{ scan.author_name }}'s notes.</p>
+<div class="tr-typeup"><div class="tr-paper">{% set file = url_for('trials.scan_file', scan_id=scan.id) %}{% if scan.is_pdf %}<iframe src="{{ file }}" title="The sheet"></iframe>{% else %}<a href="{{ file }}" target="_blank" rel="noopener" title="Open full size"><img src="{{ file }}" alt="The filled-in sheet"></a>{% endif %}</div><div>
+{% else %}<h1 class="tr-title">{{ day.label }} <span class="hb-muted">{{ trial.name }}</span></h1>{% endif %}
+
+{% if day.activities and not scan %}
+<details class="hb-card mb-3"><summary class="fw-bold">Run sheet</summary>{% include "trials/_run_sheet.html" %}</details>
+{% endif %}
+
+{% if not people %}
+<div class="hb-card">Nobody is down for this date yet. Once people register or are checked in, they'll show here.</div>
+{% else %}
+<div id="tr-sheet" data-url="{{ save_url }}" data-author="{{ author_key }}" data-csrf-url="{{ url_for('trial_public.csrf') }}" data-start="{{ start.panel }}">
+{% if day.watched %}<div class="hb-tabs mb-3" role="tablist"><button type="button" class="tr-tab active" data-view="score" data-group="{{ start.group or '' }}">Score players</button>
+  {% for a in day.watched %}<button type="button" class="tr-tab" data-view="note-{{ a.id }}" data-group="{{ (scan.group if scan else watching[a.id]) or '' }}">{{ a.title }}</button>{% endfor %}</div>{% endif %}
+<div class="tr-find"><input class="form-control" id="tr-search" type="search" placeholder="Bib or name" aria-label="Find by bib or name">
+  {% if groups %}<select class="form-select w-auto" id="tr-group" aria-label="Group"><option value="">All groups</option>{% for g in groups %}<option value="{{ g }}">{{ day.group_name(g) }}</option>{% endfor %}</select>{% endif %}</div>
+
+<div data-panel="score">
+{% for s in people %}{% set t = s.trialist %}{% set note = notes.get(t.id) %}
+<details class="tr-person" data-find="{{ t.bib or '' }} {{ t.name|lower }}" data-group="{{ s.group or '' }}" data-trialist="{{ t.id }}">
+  <summary><span class="tr-bib">{{ t.bib or '–' }}</span><span class="tr-person-name">{{ t.name }}<br><span class="hb-muted small">{{ [t.matchup_short, t.position_label, day.group_name(s.group) if s.group else '', '' if s.attended else 'not checked in']|select|join(' · ') }}</span></span>
+    <span class="tr-done hb-muted small"><b>0</b>/{{ criteria|length }}</span></summary>
+  {% for c in criteria %}
+  <div class="tr-score"><div><strong>{{ c.name }}</strong>{% if c.description %}<br><span class="hb-muted small">{{ c.description }}</span>{% endif %}</div>
+    <div class="tr-dots" role="group" aria-label="{{ c.name }} for {{ t.name }}" data-field="score" data-id="{{ c.id }}">
+      {% for n in range(1, 6) %}<button type="button" value="{{ n }}" aria-pressed="{{ 'true' if scores.get((t.id, c.id)) == n else 'false' }}">{{ n }}</button>{% endfor %}</div></div>
+  {% endfor %}
+  <div class="tr-score"><strong>{{ day.verdict_question }}</strong>
+    <div class="tr-dots tr-verdict" role="group" aria-label="{{ day.verdict_question }} {{ t.name }}" data-field="verdict">{% for key, label in VERDICTS %}<button type="button" value="{{ key }}" aria-pressed="{{ 'true' if note and note.verdict == key else 'false' }}">{{ label }}</button>{% endfor %}</div></div>
+  <label class="form-label mt-2" for="note-{{ t.id }}">Overall notes</label>
+  <textarea class="form-control" id="note-{{ t.id }}" rows="2" maxlength="4000" data-field="note">{{ note.body or '' if note else '' }}</textarea>
+  <button type="button" class="tr-standout" data-field="standout" aria-pressed="{{ 'true' if note and note.standout else 'false' }}"><i class="bi bi-star-fill"></i> Standout</button>
+</details>
+{% endfor %}
+</div>
+{% for a in day.watched %}
+<div data-panel="note-{{ a.id }}" hidden>
+  {% if a.look_for %}<p class="mb-1">Look for: {{ a.look_for|nl2br }}</p>{% endif %}
+  {% if a.result_unit %}<p class="hb-muted">{{ a.result_unit }}{% if a.lower_is_better %}, lower is better{% endif %}. One result each, shared by all the assessors.</p>{% endif %}
+  {% for s in people %}{% set t = s.trialist %}
+  <div class="tr-testrow" data-find="{{ t.bib or '' }} {{ t.name|lower }}" data-group="{{ s.group or '' }}" data-trialist="{{ t.id }}"><span class="tr-bib">{{ t.bib or '–' }}</span>{% if not a.result_unit %}<strong>{{ t.name }}</strong>{% else %}<label for="r-{{ a.id }}-{{ t.id }}">{{ t.name }}</label>
+    {% set value = results.get((a.id, t.id)) %}<input class="form-control" id="r-{{ a.id }}-{{ t.id }}" inputmode="decimal" data-field="result" data-id="{{ a.id }}" value="{{ '%.10g'|format(value) if value is not none else '' }}">{% endif %}
+    <textarea class="form-control" rows="1" maxlength="4000" data-field="drill_note" data-id="{{ a.id }}" placeholder="Notes" aria-label="{{ a.title }}: notes on {{ t.name }}">{{ drill_notes.get((a.id, t.id), '') }}</textarea></div>
+  {% endfor %}</div>
+{% endfor %}
+</div>
+{% endif %}
+{% if scan %}</div></div>{% endif %}
+{% if guest %}
+<details class="hb-card mt-4 tr-narrow"><summary class="fw-bold">Prefer paper?</summary>
+  <p class="mt-2"><a href="{{ url_for('trial_public.assess_print', code=guest.access_code, day_id=day.id) }}">Print your sheets</a>. Afterwards, add a photo of each one here and the club will type them up.{% if my_scans %} You've added {{ my_scans }}.{% endif %}</p>
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('trial_public.assess_scans', code=guest.access_code, day_id=day.id) }}" data-photos><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="d-flex gap-2 flex-wrap mb-2"><select class="form-select w-auto" name="activity" aria-label="Which sheet"><option value="">Overall sheet</option>{% for a in day.watched %}<option value="{{ a.id }}">{{ a.title }}</option>{% endfor %}</select>
+      {% if groups %}<select class="form-select w-auto" name="group" aria-label="Group on the sheet"><option value="">Everyone</option>{% for g in groups %}<option value="{{ g }}">{{ day.group_name(g) }}</option>{% endfor %}</select>{% endif %}</div>
+    <input class="form-control mb-2" name="photos" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple required aria-label="Photos of your sheets">
+    <button class="btn btn-outline-primary">Add photos</button> <span class="hb-muted" role="status" data-photo-status></span></form></details>
+{% endif %}
+<script src="{{ url_for('static', filename='js/trials.js') }}"></script>
+{% endblock %}

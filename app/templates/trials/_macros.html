@@ -1,0 +1,46 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro when(day) %}<strong>{{ day.label }}</strong>{% if day.times %} · {{ day.times }}{% endif %}{% if day.location %} · {{ day.location }}{% endif %}{% endmacro %}
+
+{% macro copy(id, value, label) %}
+<div class="input-group tr-copy">
+  <input class="form-control" id="{{ id }}" value="{{ value }}" readonly aria-label="{{ label }}">
+  <button type="button" class="btn btn-outline-secondary" data-copy="{{ id }}">Copy</button>
+</div>
+{% endmacro %}
+
+{# A trialist's own details: the registration form, their page, and a leader's edit #}
+{% macro details(form, Trialist, need_email=true) %}
+<div class="row g-3">
+  <div class="col-md-6"><label class="form-label" for="f-name">Name</label>
+    <input class="form-control" id="f-name" name="name" maxlength="100" required autocomplete="name" value="{{ form.name or '' }}"></div>
+  <div class="col-md-6"><label class="form-label" for="f-email">Email{% if not need_email %} <span class="hb-muted">(optional)</span>{% endif %}</label>
+    <input class="form-control" id="f-email" name="email" type="email" maxlength="120" autocomplete="email" {{ 'required' if need_email }} value="{{ form.email or '' }}"></div>
+  <div class="col-md-6"><label class="form-label" for="f-matchup">Who do you match up with?</label>
+    <select class="form-select" id="f-matchup" name="matchup"><option value="">Prefer not to say</option>
+      {% for key, label in Trialist.MATCHUPS %}<option value="{{ key }}" {{ 'selected' if form.matchup == key }}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-6"><label class="form-label" for="f-position">Usual position</label>
+    <select class="form-select" id="f-position" name="position"><option value="">Choose…</option>
+      {% for key, label in Trialist.POSITIONS %}<option value="{{ key }}" {{ 'selected' if form.position == key }}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-6"><label class="form-label" for="f-phone">Phone <span class="hb-muted">(optional)</span></label>
+    <input class="form-control" id="f-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" value="{{ form.phone or '' }}"></div>
+  <div class="col-md-6"><label class="form-label" for="f-emergency">Emergency contact <span class="hb-muted">(optional: name and number)</span></label>
+    <input class="form-control" id="f-emergency" name="emergency_contact" maxlength="200" value="{{ form.emergency_contact or '' }}"></div>
+  <div class="col-12"><label class="form-label" for="f-experience">Where have you played, and for how long? <span class="hb-muted">(optional)</span></label>
+    <textarea class="form-control" id="f-experience" name="experience" rows="3" maxlength="3000">{{ form.experience or '' }}</textarea></div>
+  <div class="col-12"><label class="form-label" for="f-needs">Anything the coaches should know? <span class="hb-muted">(optional: injuries, access needs)</span></label>
+    <textarea class="form-control" id="f-needs" name="needs" rows="2" maxlength="3000">{{ form.needs or '' }}</textarea></div>
+  <div class="col-12"><div class="form-check">
+    <input class="form-check-input" type="checkbox" id="f-club" name="in_club" {{ 'checked' if form.in_club }}>
+    <label class="form-check-label" for="f-club">Already plays for the club</label></div></div>
+</div>
+{% endmacro %}
+
+{% macro stat(value) %}{{ '%.1f'|format(value) if value is not none else '–' }}{% endmacro %}
+{% macro number(value) %}{{ '%.10g'|format(value) if value is not none else '–' }}{% endmacro %}
+
+{% macro said(entry, VERDICTS) %}{% set n = entry.note %}
+{% if n and n.verdict %}<span class="tr-v tr-v-{{ n.verdict }}">{{ VERDICTS[n.verdict] }}</span> {% endif %}{% if n and n.standout %}<i class="bi bi-star-fill tr-star" title="Standout"></i> {% endif %}{% if n and n.body %}{{ n.body|nl2br }}{% endif %}
+{% for title, body in entry.drills %}<div><strong>{{ title }}:</strong> {{ body|nl2br }}</div>{% endfor %}{% endmacro %}
+
+{% macro votes(row, VERDICTS) %}{% for key, count in row.verdicts %}<span class="tr-v tr-v-{{ key }}">{{ count }} {{ VERDICTS[key]|lower }}</span> {% endfor %}{% endmacro %}

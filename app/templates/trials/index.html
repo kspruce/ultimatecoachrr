@@ -1,0 +1,29 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block tr_content %}
+<div class="uc-page-header">
+  <div><h1>Trials</h1><p>Plan, run and review trials. Trialists are kept separate from your roster.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('trials.new') }}"><i class="bi bi-plus-lg"></i> New trials</a>
+</div>
+{% if trials %}
+<div class="tr-list">
+  {% for t in trials %}
+  <a class="hb-card tr-card" href="{{ url_for('trials.view', trial_id=t.id) }}">
+    <div class="d-flex gap-2 align-items-center"><h2>{{ t.name }}</h2><span class="tr-pill tr-{{ t.status }}">{{ t.status_label }}</span></div>
+    <div class="hb-muted">{{ t.trialists|length }} trialist{{ '' if t.trialists|length == 1 else 's' }}{% for d in t.days %} · {{ d.label }}{% endfor %}</div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="hb-card tr-narrow">
+  <h2 class="h5">No trials yet</h2>
+  <ol class="mb-3">
+    <li>Create the trials and add each date. Mark any that are invite only.</li>
+    <li>Share the registration link. Trialists don't need an account.</li>
+    <li>Build each day's run sheet from your drills, and add any guest assessors.</li>
+    <li>Score from your phone on the day, then compare everyone and decide.</li>
+  </ol>
+  <a class="btn btn-primary" href="{{ url_for('trials.new') }}">Create your first trials</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -164,6 +164,7 @@ def _team_and_people(today):
     db.session.flush()
     db.session.add(TeamSettings(team_id=team.id, primary_color='#0b5d7a', accent_color='#f2a541',
                                 season_plan_enabled=False, leadership_handbook_enabled=False,
+                                trials_enabled=False,
                                 discord_enabled=False))
 
     owner = User.query.filter_by(username=OWNER_USERNAME).first()
