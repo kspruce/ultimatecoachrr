@@ -2,6 +2,7 @@
 {% for at, a in day.run_sheet %}
 <div class="tr-sheetrow"><span class="tr-time">{{ at.strftime('%H:%M') if at else '' }}</span>
   <div><strong><i class="bi {{ a.icon }}" aria-hidden="true"></i> {{ a.title }}</strong>{% if a.minutes %} <span class="hb-muted">{{ a.minutes }} min</span>{% endif %}
+  {% if watching.get(a.id) is not none %}<div class="tr-ok"><i class="bi bi-eye-fill" aria-hidden="true"></i> You're watching {{ day.group_name(watching[a.id])|replace('Everyone', 'everyone') }}</div>{% endif %}
   {% if a.look_for %}<div>Look for: {{ a.look_for|nl2br }}</div>{% endif %}
   {% set drill = a.saved_drill %}{% if drill and (drill.description or drill.setup_instructions or drill.first_diagram) %}
   <details><summary class="small">How the drill works</summary>

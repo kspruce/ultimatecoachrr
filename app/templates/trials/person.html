@@ -20,8 +20,8 @@
     {% else %}<p class="hb-muted mb-0">No scores yet.</p>{% endif %}
     {% if row.results %}<h3 class="h6 mt-3">Tests</h3><ul class="mb-0">{% for a in tests if a.id in row.results %}<li>{{ a.title }} ({{ a.day.label }}): <strong>{{ m.number(row.results[a.id]) }}</strong> {{ a.result_unit }}</li>{% endfor %}</ul>{% endif %}
   </section>
-  <section class="hb-card"><h2>Notes</h2>
-    {% for n in trialist.notes %}<div class="tr-note"><span class="hb-muted small">{% if n.standout %}<i class="bi bi-star-fill tr-star"></i> Standout · {% endif %}{{ n.author_name }}, {{ n.day.label }}</span>{% if n.body %}<div>{{ n.body|nl2br }}</div>{% endif %}</div>
+  <section class="hb-card"><div class="tr-head"><h2>Notes</h2><span>{{ m.votes(row, {'yes': 'Yes', 'maybe': 'Maybe', 'no': 'No'}) }}</span></div>
+    {% for day, name, entry in written if entry.note or entry.drills %}<div class="tr-note"><span class="hb-muted small">{{ name }}, {{ day.label }}</span><div>{{ m.said(entry, {'yes': 'Yes', 'maybe': 'Maybe', 'no': 'No'}) }}</div></div>
     {% else %}<p class="hb-muted mb-0">No notes yet.</p>{% endfor %}</section>
 </div>
 <div class="tr-stack">
@@ -31,6 +31,11 @@
       <select class="form-select" id="outcome" name="outcome"><option value="">Not decided</option>{% for key, label in Trialist.OUTCOMES %}<option value="{{ key }}" {{ 'selected' if trialist.outcome == key }}>{{ label }}</option>{% endfor %}</select></div>
       <div class="col-6"><label class="form-label" for="outcome_team">Place on</label>
       <input class="form-control" id="outcome_team" name="outcome_team" list="teams" maxlength="60" value="{{ trialist.outcome_team or '' }}"><datalist id="teams">{% for t in trial.team_list %}<option value="{{ t }}">{% endfor %}</datalist></div></div>
+    <label class="form-label" for="tier">Tier <span class="hb-muted">(leaders only, 1 is best)</span></label>
+    <select class="form-select mb-3 w-auto" id="tier" name="tier"><option value="">None</option>{% for n in Trialist.TIERS %}<option {{ 'selected' if trialist.tier == n }}>{{ n }}</option>{% endfor %}</select>
+    <label class="form-label" for="work_on">To work on at the closed trial</label>
+    <textarea class="form-control" id="work_on" name="work_on" rows="2" maxlength="2000">{{ trialist.work_on or '' }}</textarea>
+    <div class="form-text mb-3">Shows on their page, beside the date, once you've invited them to an invite-only day.</div>
     <label class="form-label" for="private_note">Leaders' note <span class="hb-muted">(never shown to them)</span></label>
     <textarea class="form-control mb-3" id="private_note" name="private_note" rows="2">{{ trialist.private_note or '' }}</textarea>
     <label class="form-label" for="feedback">Feedback for {{ trialist.name }}</label>
@@ -41,6 +46,7 @@
   <section class="hb-card"><h2>Their page</h2>
     <p class="hb-muted">Code {{ trialist.code_shown }}. Only give this to {{ trialist.name }}.</p>{{ m.copy('my-link', my_url, 'Their link') }}
     <form method="post" class="mt-1">{{ m.csrf() }}<button class="btn btn-sm btn-link p-0" name="action" value="new_code">Make a new code</button></form></section>
+  {% if trialist.experience %}<section class="hb-card"><h2>What they told us</h2><div>{{ trialist.experience|nl2br }}</div></section>{% endif %}
   <details class="hb-card"><summary class="fw-bold">Details and dates</summary>
     <form method="post" class="mt-3">{{ m.csrf() }}<input type="hidden" name="action" value="details">
       {{ m.details(form, Trialist, need_email=false) }}

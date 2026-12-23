@@ -14,6 +14,7 @@
   <div class="tr-mydate"><div>{{ m.when(d) }}{% if d.invite_only %} <span class="tr-pill"><i class="bi bi-lock-fill"></i> Closed trial</span>{% endif %}
     {% if s and s.status == 'invited' %}<br><strong class="tr-ok">You're invited!</strong>{% endif %}
     {% if d.info and (mine or not d.invite_only) %}<div class="hb-muted">{{ d.info|nl2br }}</div>{% endif %}
+    {% if d.invite_only and mine and s.status != 'not_going' and d.date >= today and trialist.work_on %}<div class="mt-1"><strong>What we'd like to see:</strong> {{ trialist.work_on|nl2br }}</div>{% endif %}
     {% if mine and s.status != 'not_going' and d.show_plan and d.activities %}<details class="mt-1"><summary>What's planned</summary>{% for at, a in d.run_sheet %}<div class="tr-sheetrow"><span class="tr-time">{{ at.strftime('%H:%M') if at else '' }}</span><span>{{ a.title }}</span></div>{% endfor %}</details>{% endif %}</div>
     {% if d.date < today %}<span class="hb-muted">{{ 'You came' if s and s.attended else 'Been' }}</span>
     {% elif trial.status == 'finished' %}<span class="hb-muted">{{ s.status_label if s else '' }}</span>

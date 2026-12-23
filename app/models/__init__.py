@@ -75,7 +75,7 @@ from app.models.programme import (
 # Club trials (kept apart from the roster)
 from app.models.trial import (
     Trial, TrialDay, TrialActivity, TrialCriterion, Trialist, TrialSignup, TrialAssessor, TrialScore, TrialNote,
-    TrialResult,
+    TrialResult, TrialAssignment, TrialDrillNote, TrialScan,
 )
 
 # Getting-started guide
@@ -127,7 +127,7 @@ __all__ = [
     'TestResult',
     # Trials
     'Trial', 'TrialDay', 'TrialActivity', 'TrialCriterion', 'Trialist', 'TrialSignup', 'TrialAssessor',
-    'TrialScore', 'TrialNote', 'TrialResult',
+    'TrialScore', 'TrialNote', 'TrialResult', 'TrialAssignment', 'TrialDrillNote', 'TrialScan',
     # Getting-started guide
     'UserOnboarding',
 ]

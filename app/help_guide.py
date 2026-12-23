@@ -138,7 +138,9 @@ FEATURES = [
                      'Share the registration link; each trialist gets a page and an access code of their own',
                      'Build each day\'s run sheet from your drills, and give timed or counted ones a result to write down',
                      'Add guest assessors: their code opens the scoring page and nothing else in the club',
-                     'On the day, check people in, hand out bibs, split them into groups and score from your phone',
+                     'Under <em>Groups &amp; assessors</em>, make groups and say who watches which, all day or drill by drill',
+                     'On the day, check people in, hand out bibs and score from your phone',
+                     'Prefer paper? <em>Print</em> makes the schedule and a sheet per drill and assessor; photograph a filled-in sheet (its QR code files it) and type it up beside the picture',
                      'Afterwards compare everyone, invite people to a closed trial, then record decisions and release them'),
             pages=('trials.', 'trial_public.')),
 

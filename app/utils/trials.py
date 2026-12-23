@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.models.team_settings import TeamSettings
-from app.models.trial import TrialNote, TrialResult, TrialScore
+from app.models.trial import TrialDrillNote, TrialNote, TrialResult, TrialScore
 
 STARTER_CRITERIA = [
     ('Throwing', 'Range, breaks, and throws under pressure'),
@@ -68,6 +68,10 @@ def split_groups(day, count):
     people = [s for s in day.signups if s.attended] or day.coming
     for signup in day.signups:
         signup.group = None
+    day.group_count = count
+    for row in list(day.assignments):  # nobody can watch a group that's gone
+        if row.group > count:
+            day.assignments.remove(row)
     random.shuffle(people)
     people.sort(key=lambda s: (s.trialist.matchup or '', s.trialist.position or ''))
     for i, signup in enumerate(people):
@@ -125,7 +129,7 @@ def _apply_mark(day, author_key, author_name, data):
             row = TrialScore(team_organization_id=day.team_organization_id, **key)
             db.session.add(row)
         row.score, row.author_name = int(value), author_name
-    elif field in ('note', 'standout'):
+    elif field in ('note', 'standout', 'verdict'):
         key = {'trialist_id': trialist_id, 'day_id': day.id, 'author_key': author_key}
         row = TrialNote.query.filter_by(**key).first()
         if row is None:
@@ -134,13 +138,32 @@ def _apply_mark(day, author_key, author_name, data):
         row.author_name = author_name
         if field == 'note':
             row.body = str(value or '').strip()[:MAX_NOTE] or None
+        elif field == 'verdict':
+            if value not in (None, *TrialNote.VERDICT_LABELS):
+                raise BadSave('Choose yes, maybe or no.')
+            row.verdict = value
         else:
             row.standout = bool(value)
-        if not row.body and not row.standout:
+        if not row.body and not row.standout and not row.verdict:
             if row in db.session.new:
                 db.session.expunge(row)
             else:
                 db.session.delete(row)
+    elif field == 'drill_note':
+        activity = next((a for a in day.activities if a.id == data.get('id')), None)
+        if activity is None:
+            raise BadSave('That drill is no longer on the run sheet. Refresh the page.')
+        row = TrialDrillNote.query.filter_by(trialist_id=trialist_id, activity_id=activity.id,
+                                             author_key=author_key).first()
+        body = str(value or '').strip()[:MAX_NOTE]
+        if not body:
+            if row:
+                db.session.delete(row)
+            return
+        if row is None:
+            row = TrialDrillNote(activity_id=activity.id, author_key=author_key, **stamp)
+            db.session.add(row)
+        row.body, row.author_name = body, author_name
     elif field == 'result':
         activity = next((a for a in day.activities if a.id == data.get('id') and a.result_unit), None)
         if activity is None:
@@ -177,15 +200,18 @@ def summarise(trialist, criteria, day_id=None):
     scored on one thing by six people isn't skewed towards it."""
     scores = [s for s in trialist.scores if day_id in (None, s.day_id)]
     notes = [n for n in trialist.notes if day_id in (None, n.day_id)]
+    drill_notes = [n for n in trialist.drill_notes if day_id in (None, n.activity.day_id)]
     averages = {c.id: _mean([s.score for s in scores if s.criterion_id == c.id]) for c in criteria}
     signups = [s for s in trialist.signups if day_id in (None, s.day_id)]
     return {
         'trialist': trialist,
         'averages': averages,
         'overall': _mean(averages.values()),
-        'assessors': len({s.author_key for s in scores}),
+        'assessors': len({s.author_key for s in scores + notes + drill_notes}),
         'standouts': sum(1 for n in notes if n.standout),
-        'notes': sum(1 for n in notes if n.body),
+        'notes': sum(1 for n in notes if n.body) + len(drill_notes),
+        'verdicts': [(key, count) for key in ('yes', 'maybe', 'no')
+                     if (count := sum(1 for n in notes if n.verdict == key))],
         'attended': sum(1 for s in signups if s.attended),
         'results': {r.activity_id: r.value for r in trialist.results},
     }
@@ -207,7 +233,14 @@ def review_rows(trial, day_id=None, matchup='', outcome='', sort='overall'):
     if sort == 'name':
         return rows
     lower_first = False
-    if sort.startswith('c') and sort[1:].isdigit():
+    if sort == 'verdict':  # net yeses; a maybe counts for nothing either way
+        def value(r):
+            votes = dict(r['verdicts'])
+            return votes.get('yes', 0) - votes.get('no', 0) if votes else None
+    elif sort == 'tier':
+        lower_first = True
+        value = lambda r: r['trialist'].tier  # noqa: E731
+    elif sort.startswith('c') and sort[1:].isdigit():
         value = lambda r: r['averages'].get(int(sort[1:]))  # noqa: E731
     elif sort.startswith('t') and sort[1:].isdigit():
         test = next((a for a in tests(trial) if a.id == int(sort[1:])), None)
@@ -222,6 +255,40 @@ def review_rows(trial, day_id=None, matchup='', outcome='', sort='overall'):
 def tests(trial, day_id=None):
     """Run-sheet items with a result to write down, in order."""
     return [a for d in trial.days if day_id in (None, d.id) for a in d.activities if a.result_unit]
+
+
+def note_columns(trial, day_id=None):
+    """A column for each assessor on each date who has written anything:
+    [(day, author key, name)]."""
+    found = {}
+    for trialist in trial.trialists:
+        rows = ([(n.day_id, n) for n in trialist.notes] + [(n.activity.day_id, n) for n in trialist.drill_notes])
+        for d, note in rows:
+            found[(d, note.author_key)] = note.author_name
+    return [(day, key, name) for day in trial.days if day_id in (None, day.id)
+            for (d, key), name in sorted(found.items(), key=lambda kv: kv[1].lower()) if d == day.id]
+
+
+def notes_by(trialist, day, author_key):
+    """What one assessor wrote about someone on one date: {'note': their
+    overall TrialNote or None, 'drills': [(title, text)] in running order}."""
+    order = {a.id: (n, a.title) for n, a in enumerate(day.activities)}
+    drills = sorted((order[n.activity_id], n.body) for n in trialist.drill_notes
+                    if n.author_key == author_key and n.activity_id in order)
+    return {'note': next((n for n in trialist.notes if n.day_id == day.id and n.author_key == author_key), None),
+            'drills': [(title, body) for (_, title), body in drills]}
+
+
+def notes_text(entry):
+    """`notes_by` as one spreadsheet cell."""
+    note, parts = entry['note'], []
+    if note and note.verdict:
+        parts.append(note.VERDICT_LABELS[note.verdict].upper())
+    if note and note.standout:
+        parts.append('Standout')
+    if note and note.body:
+        parts.append(note.body)
+    return '\n'.join(parts + [f'{title}: {body}' for title, body in entry['drills']])
 
 
 def csv_cell(value):

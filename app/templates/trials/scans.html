@@ -1,0 +1,23 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block tr_content %}
+<div class="uc-page-header"><div><h1>Paper sheets</h1><p>{{ day.label }}. Photograph each filled-in sheet, then type it up beside its picture.</p></div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('trials.day', day_id=day.id) }}">Back to {{ day.label }}</a></div>
+<form method="post" enctype="multipart/form-data" class="hb-card mb-3" data-photos>{{ m.csrf() }}
+  <h2 class="h5">Add sheets</h2>
+  <p class="hb-muted">Point your phone's camera at the code on a printed sheet and this page opens with the drill, assessor and group already chosen.</p>
+  <div class="row g-2">
+    <div class="col-md-4"><label class="form-label" for="assessor">Whose notes?</label><select class="form-select" id="assessor" name="assessor">{% for key, name in assessors.items() %}<option value="{{ key }}" {{ 'selected' if key == chosen.assessor }}>{{ name }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label" for="activity">Which sheet?</label><select class="form-select" id="activity" name="activity"><option value="">Overall sheet</option>{% for a in day.watched %}<option value="{{ a.id }}" {{ 'selected' if a.id|string == chosen.activity }}>{{ a.title }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label" for="group">Group</label><select class="form-select" id="group" name="group"><option value="">Everyone</option>{% for g in day.groups %}<option value="{{ g }}" {{ 'selected' if g|string == chosen.group }}>{{ day.group_name(g) }}</option>{% endfor %}</select></div>
+    <div class="col-12"><label class="form-label" for="photos">Photos or scans <span class="hb-muted">(JPEG, PNG or PDF)</span></label><input class="form-control" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple required></div></div>
+  <div class="d-flex gap-3 align-items-center mt-3"><button class="btn btn-primary">Add</button><span class="hb-muted" role="status" data-photo-status></span></div>
+</form>
+{% if day.scans %}
+<div class="tr-scans">{% for s in day.scans %}
+  <article class="hb-card tr-scan"><a href="{{ url_for('trials.scan', scan_id=s.id) }}">{% if s.is_pdf %}<span class="tr-pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</span>{% else %}<img loading="lazy" src="{{ url_for('trials.scan_file', scan_id=s.id) }}" alt="{{ s.author_name }}'s sheet">{% endif %}</a>
+    <strong>{{ s.activity.title if s.activity else 'Overall sheet' }}</strong><div class="hb-muted small">{{ s.author_name }}{% if s.group %} · {{ day.group_name(s.group) }}{% endif %}</div>
+    {% if s.typed_up %}<span class="tr-pill tr-open"><i class="bi bi-check-lg"></i> Typed up</span>{% else %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('trials.scan', scan_id=s.id) }}">Type it up</a>{% endif %}</article>{% endfor %}</div>
+{% else %}<p class="hb-muted">No sheets yet.</p>{% endif %}
+<script src="{{ url_for('static', filename='js/trials.js') }}"></script>
+{% endblock %}

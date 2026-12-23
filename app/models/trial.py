@@ -15,7 +15,12 @@ that may point at a drill in the club's library.
 - TrialSignup: a trialist on a day (invited / coming / not coming), whether
   they turned up, and their group on the day.
 - TrialAssessor: a guest assessor from outside the club, with an access code.
-- TrialScore / TrialNote / TrialResult: what was seen. Scores and notes are
+- TrialAssignment: which group an assessor watches, for the whole day or for
+  one item on the run sheet (groups rotate, assessors often don't).
+- TrialScan: a photo or PDF of a sheet filled in on paper.
+- TrialScore / TrialNote / TrialDrillNote / TrialResult: what was seen. A
+  TrialNote is about the day as a whole and carries the assessor's verdict
+  (yes / maybe / no); a TrialDrillNote is about one item. Scores and notes are
   one per assessor, so saving again changes your own; a test result is one
   per trialist, whoever wrote it down.
 
@@ -102,11 +107,17 @@ class TrialDay(db.Model):
     info = db.Column(db.Text)           # for trialists: where to meet, what to bring
     coach_notes = db.Column(db.Text)    # leaders only
     show_plan = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # Groups are numbered 1 to group_count; group_names renames some: {"1": "Red"}
+    group_count = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+    group_names = db.Column(db.JSON)
 
     trial = db.relationship('Trial', back_populates='days')
     activities = db.relationship('TrialActivity', back_populates='day', cascade='all, delete-orphan',
                                  order_by='TrialActivity.position, TrialActivity.id')
     signups = db.relationship('TrialSignup', back_populates='day', cascade='all, delete-orphan')
+    assignments = db.relationship('TrialAssignment', back_populates='day', cascade='all, delete-orphan')
+    scans = db.relationship('TrialScan', back_populates='day', cascade='all, delete-orphan',
+                            order_by='TrialScan.id')
     scores = db.relationship('TrialScore', cascade='all, delete-orphan')
     assessor_notes = db.relationship('TrialNote', cascade='all, delete-orphan')
 
@@ -117,6 +128,27 @@ class TrialDay(db.Model):
     @property
     def times(self):
         return '–'.join(t.strftime('%H:%M') for t in (self.start_time, self.end_time) if t)
+
+    @property
+    def groups(self):
+        """The day's group numbers, including any someone is still in."""
+        return list(range(1, max([self.group_count or 0] + [s.group or 0 for s in self.signups]) + 1))
+
+    @property
+    def watched(self):
+        return [a for a in self.activities if a.watched]
+
+    @property
+    def verdict_question(self):
+        """What an assessor's yes / maybe / no answers."""
+        if not self.invite_only and any(d.invite_only and d.date > self.date for d in self.trial.days):
+            return 'Invite to the closed trial?'
+        return 'Offer a place?'
+
+    def group_name(self, number):
+        if not number:
+            return 'Everyone'
+        return (self.group_names or {}).get(str(number)) or f'Group {number}'
 
     @property
     def coming(self):
@@ -168,6 +200,14 @@ class TrialActivity(db.Model):
     day = db.relationship('TrialDay', back_populates='activities')
     saved_drill = db.relationship('SavedDrill')
     results = db.relationship('TrialResult', back_populates='activity', cascade='all, delete-orphan')
+    drill_notes = db.relationship('TrialDrillNote', back_populates='activity', cascade='all, delete-orphan')
+    assignments = db.relationship('TrialAssignment', back_populates='activity', cascade='all, delete-orphan')
+    scans = db.relationship('TrialScan', back_populates='activity')  # kept if the item goes
+
+    @property
+    def watched(self):
+        """Something assessors watch, so it gets a sheet of its own."""
+        return self.kind in ('drill', 'game', 'test') or bool(self.result_unit)
 
     @property
     def icon(self):
@@ -194,6 +234,7 @@ class Trialist(db.Model):
     POSITIONS = [('handler', 'Handler'), ('cutter', 'Cutter'), ('both', 'Both / not sure')]
     OUTCOMES = [('offer', 'Offer a place'), ('maybe', 'Maybe'), ('no', 'Not this time')]
     OUTCOME_LABELS = dict(OUTCOMES)
+    TIERS = [1, 2, 3]
 
     id = db.Column(db.Integer, primary_key=True)
     team_organization_id = db.Column(db.Integer, db.ForeignKey('team_organization.id'), nullable=False, index=True)
@@ -214,7 +255,9 @@ class Trialist(db.Model):
     # trialist with the outcome once the trial's results are released.
     outcome = db.Column(db.String(10))
     outcome_team = db.Column(db.String(60))
+    tier = db.Column(db.Integer)             # leaders' own ranking, 1 is best
     private_note = db.Column(db.Text)
+    work_on = db.Column(db.Text)             # shown to them with an invitation to a closed trial
     feedback = db.Column(db.Text)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
@@ -223,6 +266,7 @@ class Trialist(db.Model):
     scores = db.relationship('TrialScore', back_populates='trialist', cascade='all, delete-orphan')
     notes = db.relationship('TrialNote', back_populates='trialist', cascade='all, delete-orphan',
                             order_by='TrialNote.day_id, TrialNote.author_name')
+    drill_notes = db.relationship('TrialDrillNote', back_populates='trialist', cascade='all, delete-orphan')
     results = db.relationship('TrialResult', back_populates='trialist', cascade='all, delete-orphan')
 
     @property
@@ -309,6 +353,8 @@ class TrialScore(db.Model):
 
 class TrialNote(db.Model):
     __tablename__ = 'trial_note'
+    VERDICTS = [('yes', 'Yes'), ('maybe', 'Maybe'), ('no', 'No')]
+    VERDICT_LABELS = dict(VERDICTS)
 
     id = db.Column(db.Integer, primary_key=True)
     team_organization_id = db.Column(db.Integer, db.ForeignKey('team_organization.id'), nullable=False, index=True)
@@ -318,12 +364,32 @@ class TrialNote(db.Model):
     author_name = db.Column(db.String(100), nullable=False)
     body = db.Column(db.Text)
     standout = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    verdict = db.Column(db.String(10))
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     trialist = db.relationship('Trialist', back_populates='notes')
     day = db.relationship('TrialDay', overlaps='assessor_notes')
 
     __table_args__ = (db.UniqueConstraint('trialist_id', 'day_id', 'author_key', name='uq_trial_note'),)
+
+
+class TrialDrillNote(db.Model):
+    __tablename__ = 'trial_drill_note'
+
+    id = db.Column(db.Integer, primary_key=True)
+    team_organization_id = db.Column(db.Integer, db.ForeignKey('team_organization.id'), nullable=False, index=True)
+    trialist_id = db.Column(db.Integer, db.ForeignKey('trialist.id', ondelete='CASCADE'), nullable=False, index=True)
+    activity_id = db.Column(db.Integer, db.ForeignKey('trial_activity.id', ondelete='CASCADE'),
+                            nullable=False, index=True)
+    author_key = db.Column(db.String(20), nullable=False)
+    author_name = db.Column(db.String(100), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    trialist = db.relationship('Trialist', back_populates='drill_notes')
+    activity = db.relationship('TrialActivity', back_populates='drill_notes')
+
+    __table_args__ = (db.UniqueConstraint('trialist_id', 'activity_id', 'author_key', name='uq_trial_drill_note'),)
 
 
 class TrialResult(db.Model):
@@ -342,3 +408,45 @@ class TrialResult(db.Model):
     activity = db.relationship('TrialActivity', back_populates='results')
 
     __table_args__ = (db.UniqueConstraint('trialist_id', 'activity_id', name='uq_trial_result'),)
+
+
+class TrialAssignment(db.Model):
+    __tablename__ = 'trial_assignment'
+    EVERYONE, NOBODY = 0, -1  # nobody: sitting this item out, whatever they do all day
+
+    id = db.Column(db.Integer, primary_key=True)
+    team_organization_id = db.Column(db.Integer, db.ForeignKey('team_organization.id'), nullable=False, index=True)
+    day_id = db.Column(db.Integer, db.ForeignKey('trial_day.id', ondelete='CASCADE'), nullable=False, index=True)
+    # None: all day, unless there's a row for the item itself
+    activity_id = db.Column(db.Integer, db.ForeignKey('trial_activity.id', ondelete='CASCADE'), index=True)
+    author_key = db.Column(db.String(20), nullable=False)
+    group = db.Column('group_number', db.Integer, nullable=False, default=EVERYONE)
+
+    day = db.relationship('TrialDay', back_populates='assignments')
+    activity = db.relationship('TrialActivity', back_populates='assignments')
+
+
+class TrialScan(db.Model):
+    """A filled-in sheet, photographed or scanned. Kept in the database like
+    the site's other pictures, so it survives redeploys."""
+    __tablename__ = 'trial_scan'
+
+    id = db.Column(db.Integer, primary_key=True)
+    team_organization_id = db.Column(db.Integer, db.ForeignKey('team_organization.id'), nullable=False, index=True)
+    day_id = db.Column(db.Integer, db.ForeignKey('trial_day.id', ondelete='CASCADE'), nullable=False, index=True)
+    activity_id = db.Column(db.Integer, db.ForeignKey('trial_activity.id', ondelete='SET NULL'), index=True)
+    author_key = db.Column(db.String(20), nullable=False)  # whose notes they are
+    author_name = db.Column(db.String(100), nullable=False)
+    group = db.Column('group_number', db.Integer)
+    uploaded_by = db.Column(db.String(100), nullable=False)
+    mime_type = db.Column(db.String(50), nullable=False)
+    data = db.deferred(db.Column(db.Text, nullable=False))  # base64
+    typed_up = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    day = db.relationship('TrialDay', back_populates='scans')
+    activity = db.relationship('TrialActivity', back_populates='scans')
+
+    @property
+    def is_pdf(self):
+        return self.mime_type == 'application/pdf'

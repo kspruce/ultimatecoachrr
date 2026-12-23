@@ -38,3 +38,9 @@
 
 {% macro stat(value) %}{{ '%.1f'|format(value) if value is not none else '–' }}{% endmacro %}
 {% macro number(value) %}{{ '%.10g'|format(value) if value is not none else '–' }}{% endmacro %}
+
+{% macro said(entry, VERDICTS) %}{% set n = entry.note %}
+{% if n and n.verdict %}<span class="tr-v tr-v-{{ n.verdict }}">{{ VERDICTS[n.verdict] }}</span> {% endif %}{% if n and n.standout %}<i class="bi bi-star-fill tr-star" title="Standout"></i> {% endif %}{% if n and n.body %}{{ n.body|nl2br }}{% endif %}
+{% for title, body in entry.drills %}<div><strong>{{ title }}:</strong> {{ body|nl2br }}</div>{% endfor %}{% endmacro %}
+
+{% macro votes(row, VERDICTS) %}{% for key, count in row.verdicts %}<span class="tr-v tr-v-{{ key }}">{{ count }} {{ VERDICTS[key]|lower }}</span> {% endfor %}{% endmacro %}

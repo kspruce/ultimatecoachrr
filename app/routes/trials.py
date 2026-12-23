@@ -7,7 +7,6 @@ app/routes/trial_public.py.
 """
 import csv
 import io
-import re
 from datetime import date, datetime
 
 from flask import Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, url_for
@@ -16,14 +15,20 @@ from flask_login import current_user
 from app import db, login
 from app.models.drill import SavedDrill
 from app.models.trial import (
-    Trial, TrialActivity, TrialAssessor, TrialCriterion, TrialDay, Trialist, TrialSignup, new_code,
+    Trial, TrialActivity, TrialAssessor, TrialCriterion, TrialDay, Trialist, TrialNote, TrialScan, TrialSignup,
+    new_code,
 )
-from app.routes.trial_public import details_from_form, email_page_link, save_response, scoring_context, set_answer
+from app.routes.theory import serve_image
+from app.routes.trial_public import (
+    details_from_form, email_page_link, keep_scans, print_pages, save_response, scoring_context, set_answer,
+)
 from app.utils.season import team_squads
 from app.utils.team_filter import get_current_team_id, team_row_or_404
+from app.utils.trial_import import read_people
+from app.utils.trial_sheets import assessors_for, assignment_map, set_assignments
 from app.utils.trials import (
-    STARTER_CRITERIA, clean_email, csv_cell, give_bibs, one_line, review_rows, split_groups, summarise, tests,
-    trials_on,
+    STARTER_CRITERIA, clean_email, csv_cell, day_people, give_bibs, note_columns, notes_by, notes_text, one_line,
+    review_rows, split_groups, summarise, tests, trials_on,
 )
 
 bp = Blueprint('trials', __name__, url_prefix='/trials')
@@ -292,7 +297,6 @@ def day(day_id):
     signups = sorted(day.signups, key=lambda s: (s.status == 'not_going', s.trialist.name.lower()))
     return render_template('trials/day.html', title=day.label, trial=day.trial, day=day, drills=drills,
                            signups=signups, kinds=TrialActivity.KINDS,
-                           groups=sorted({s.group for s in signups if s.group}),
                            copy_from=[d for d in day.trial.days if d.id != day.id and d.activities])
 
 
@@ -399,16 +403,108 @@ def bibs(day_id):
     return _to_day(day, 'register')
 
 
-@bp.route('/days/<int:day_id>/groups', methods=['POST'])
+@bp.route('/days/<int:day_id>/groups', methods=['GET', 'POST'])
 def groups(day_id):
+    """Who's in which group, and which group each assessor watches. A POST
+    here makes even groups; `save_groups` keeps changes made by hand."""
     day = team_row_or_404(TrialDay, day_id)
+    if request.method == 'GET':
+        assessors = assessors_for(day.trial)
+        return render_template('trials/groups.html', title='Groups & assessors', trial=day.trial, day=day,
+                               people=day_people(day), assessors=assessors, assigned=assignment_map(day))
     count = _int(request.form.get('count'), 1, 20)
     if count is None:
         flash('Choose between 1 and 20 groups.', 'danger')
     else:
         split_groups(day, count)
         db.session.commit()
-    return _to_day(day, 'register')
+    return redirect(url_for('trials.groups', day_id=day.id))
+
+
+@bp.route('/days/<int:day_id>/groups/save', methods=['POST'])
+def save_groups(day_id):
+    day, f = team_row_or_404(TrialDay, day_id), request.form
+    count = _int(f.get('group_count'), 0, 20)
+    if count is None:
+        flash('Choose up to 20 groups.', 'danger')
+        return redirect(url_for('trials.groups', day_id=day.id))
+    day.group_count = count
+    names = {str(n): one_line(f.get(f'name_{n}'), 30) for n in range(1, count + 1)}
+    day.group_names = {n: name for n, name in names.items() if name and name != f'Group {n}'} or None
+    for signup in day.signups:
+        if f'g_{signup.id}' in f:
+            signup.group = _int(f.get(f'g_{signup.id}'), 1, count)
+        elif signup.group and signup.group > count:
+            signup.group = None
+    assessors, wanted = assessors_for(day.trial), {}
+    for key in assessors:
+        for activity_id in [None] + [a.id for a in day.watched]:
+            group = _int(f.get(f'w_{key}_{activity_id or "all"}'), -1, count)
+            if group is not None and (activity_id or group >= 0):
+                wanted[(key, activity_id)] = group
+    set_assignments(day, assessors, wanted)
+    db.session.commit()
+    flash('Saved.', 'success')
+    return redirect(url_for('trials.groups', day_id=day.id))
+
+
+# ── Paper ──────────────────────────────────────────────────────────────────
+
+@bp.route('/days/<int:day_id>/print')
+def print_day(day_id):
+    return print_pages(team_row_or_404(TrialDay, day_id), back=url_for('trials.day', day_id=day_id))
+
+
+@bp.route('/days/<int:day_id>/sheets', methods=['GET', 'POST'])
+def scans(day_id):
+    """Photos of filled-in sheets: add them, then type them up. The QR code
+    on a printed sheet opens this with its drill, assessor and group chosen."""
+    day = team_row_or_404(TrialDay, day_id)
+    assessors = assessors_for(day.trial)
+    if request.method == 'POST':
+        key = request.form.get('assessor')
+        if key not in assessors:
+            abort(400)
+        return keep_scans(day, key, assessors[key], _me()[1], url_for('trials.scans', day_id=day.id))
+    chosen = {'activity': request.args.get('activity', ''), 'group': request.args.get('group', ''),
+              'assessor': request.args.get('assessor') if request.args.get('assessor') in assessors else _me()[0]}
+    return render_template('trials/scans.html', title='Paper sheets', trial=day.trial, day=day,
+                           assessors=assessors, chosen=chosen)
+
+
+@bp.route('/sheets/<int:scan_id>', methods=['GET', 'POST'])
+def scan(scan_id):
+    """Type up a sheet beside its picture. What's saved is the assessor's
+    whose sheet it is, exactly as if they'd scored on their phone."""
+    scan = team_row_or_404(TrialScan, scan_id)
+    day = scan.day
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action == 'delete':
+            db.session.delete(scan)
+            flash('Picture deleted. Anything typed up from it is kept.', 'success')
+        elif action in ('done', 'undo'):
+            scan.typed_up = action == 'done'
+        else:
+            abort(400)
+        db.session.commit()
+        return redirect(url_for('trials.scans', day_id=day.id))
+    context = scoring_context(day, scan.author_key)
+    context['start'] = {'panel': f'note-{scan.activity_id}' if scan.activity_id else 'score', 'group': scan.group}
+    return render_template('trials/assess.html', title='Type up a sheet', trial=day.trial, guest=None, scan=scan,
+                           back=url_for('trials.scans', day_id=day.id),
+                           save_url=url_for('trials.scan_save', scan_id=scan.id), **context)
+
+
+@bp.route('/sheets/<int:scan_id>/save', methods=['POST'])
+def scan_save(scan_id):
+    scan = team_row_or_404(TrialScan, scan_id)
+    return save_response(scan.day, scan.author_key, scan.author_name)
+
+
+@bp.route('/sheets/<int:scan_id>/file')
+def scan_file(scan_id):
+    return serve_image(team_row_or_404(TrialScan, scan_id))
 
 
 @bp.route('/days/<int:day_id>/assess')
@@ -445,25 +541,18 @@ def _put_on(trialist, days):
 
 @bp.route('/<int:trial_id>/people/add', methods=['POST'])
 def add_people(trial_id):
-    """One person or many: a line each of name, email, phone, separated by
-    commas or pasted from a spreadsheet. Anyone whose email is already
-    registered is just added to the dates."""
+    """One person or many: a line each, or pasted from a spreadsheet with its
+    headings (app/utils/trial_import.py). Anyone whose email is already
+    registered keeps their own details and is just added to the dates."""
     trial = team_row_or_404(Trial, trial_id)
-    days, added, updated, skipped = _picked_days(trial), 0, 0, []
+    days, added, updated = _picked_days(trial), 0, 0
     by_email = {t.email: t for t in trial.trialists if t.email}
-    for line in (request.form.get('people') or '').splitlines()[:500]:
-        cells = [one_line(c, 200) for c in re.split(r'\t|,', line)]
-        if not any(cells) or cells[0].lower() in ('name', 'full name'):
-            continue
-        email = next((clean_email(c) for c in cells if clean_email(c)), None)
-        if not cells[0] or clean_email(cells[0]) or (len(cells) > 1 and cells[1] and not email):
-            skipped.append(line.strip()[:60])
-            continue
+    found, skipped = read_people(request.form.get('people') or '')
+    for details in found:
+        email = details['email']
         trialist = by_email.get(email) if email else None
         if trialist is None:
-            phone = next((c for c in cells[1:] if re.fullmatch(r'\+?[\d ()-]{6,}', c)), None)
-            trialist = Trialist(team_organization_id=trial.team_organization_id, name=cells[0][:100], email=email,
-                                phone=phone[:40] if phone else None, access_code=new_code())
+            trialist = Trialist(team_organization_id=trial.team_organization_id, access_code=new_code(), **details)
             trial.trialists.append(trialist)
             if email:
                 by_email[email] = trialist
@@ -488,6 +577,8 @@ def person(trialist_id):
         f, action = request.form, request.form.get('action')
         if action == 'decision':
             _decide(trialist, f.get('outcome'), f.get('outcome_team'))
+            trialist.tier = _int(f.get('tier'), 1, 3)
+            trialist.work_on = (f.get('work_on') or '').strip()[:2000] or None
             trialist.private_note = (f.get('private_note') or '').strip()[:5000] or None
             trialist.feedback = (f.get('feedback') or '').strip()[:5000] or None
         elif action == 'details':
@@ -523,6 +614,7 @@ def person(trialist_id):
     i = order.index(trialist.id)
     return render_template('trials/person.html', title=trialist.name, trial=trial, trialist=trialist,
                            row=summarise(trialist, trial.criteria), authors=authors, tests=tests(trial),
+                           written=[(day, name, notes_by(trialist, day, key)) for day, key, name in note_columns(trial)],
                            Trialist=Trialist, TrialSignup=TrialSignup, form=trialist,
                            previous=order[i - 1] if i else None, next=order[i + 1] if i + 1 < len(order) else None,
                            my_url=url_for('trial_public.my_page', code=trialist.access_code, _external=True))
@@ -559,7 +651,9 @@ def review(trial_id):
     filters = _review_filters(trial)
     return render_template('trials/review.html', title='Review', trial=trial, filters=filters,
                            rows=review_rows(trial, **filters), tests=tests(trial, filters['day_id']),
-                           Trialist=Trialist, args=request.args.to_dict(),
+                           Trialist=Trialist, args=request.args.to_dict(), notes_by=notes_by,
+                           show_notes=request.args.get('view') == 'notes',
+                           columns=note_columns(trial, filters['day_id']), VERDICTS=TrialNote.VERDICT_LABELS,
                            counts={k: sum(1 for t in trial.trialists if (t.outcome or 'none') == k)
                                    for k in ('offer', 'maybe', 'no', 'none')})
 
@@ -594,6 +688,12 @@ def review_apply(trial_id):
         flash(f'{len(invited)} invited to {day.label}'
               + (f' ({len(picked) - len(invited)} were already on it)' if len(invited) < len(picked) else '')
               + (f', {sent} emailed.' if sent else '. They\'ll see it on their page.'), 'success')
+        return back
+    if action.startswith('tier:'):
+        for trialist in picked:
+            trialist.tier = _int(action[5:], 1, 3)
+        db.session.commit()
+        flash(f'Tier saved for {len(picked)}.', 'success')
         return back
     outcome, _, team = action.removeprefix('decide:').partition(':')
     if not action.startswith('decide:') or outcome not in (*Trialist.OUTCOME_LABELS, 'none'):
@@ -635,13 +735,14 @@ def release(trial_id):
 def export(trial_id):
     trial = team_row_or_404(Trial, trial_id)
     filters = _review_filters(trial)
-    measured = tests(trial, filters['day_id'])
+    measured, columns = tests(trial, filters['day_id']), note_columns(trial, filters['day_id'])
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow([csv_cell(h) for h in (
         ['Name', 'Bib', 'Match-up', 'Position', 'In the club', 'Email', 'Phone', 'Days attended', 'Assessors',
          'Overall'] + [c.name for c in trial.criteria] + [f'{a.title} ({a.result_unit})' for a in measured]
-        + ['Standouts', 'Decision', 'Team', 'Private note', 'Feedback'])])
+        + ['Standouts', 'Yes', 'Maybe', 'No'] + [f'{day.label}: {name}' for day, _, name in columns]
+        + ['Tier', 'Decision', 'Team', 'Private note', 'Work on', 'Feedback'])])
     for r in review_rows(trial, **filters):
         t = r['trialist']
         number = lambda v: '' if v is None else round(v, 2)  # noqa: E731
@@ -650,6 +751,8 @@ def export(trial_id):
              r['attended'], r['assessors'], number(r['overall'])]
             + [number(r['averages'][c.id]) for c in trial.criteria]
             + [number(r['results'].get(a.id)) for a in measured]
-            + [r['standouts'], t.outcome_label, t.outcome_team, t.private_note, t.feedback])])
+            + [r['standouts']] + [dict(r['verdicts']).get(k, 0) for k in ('yes', 'maybe', 'no')]
+            + [notes_text(notes_by(t, day, key)) for day, key, _ in columns]
+            + [t.tier, t.outcome_label, t.outcome_team, t.private_note, t.work_on, t.feedback])])
     return Response('\ufeff' + out.getvalue(), mimetype='text/csv',
                     headers={'Content-Disposition': f'attachment; filename=trial-{trial.id}-review.csv'})

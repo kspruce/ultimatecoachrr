@@ -17,9 +17,14 @@ from flask_login import current_user
 from flask_wtf.csrf import generate_csrf
 
 from app import db, limiter
-from app.models.trial import Trial, TrialAssessor, TrialDay, Trialist, TrialSignup, clean_code
+from app.models.trial import (
+    Trial, TrialAssessor, TrialDay, TrialDrillNote, Trialist, TrialNote, TrialScan, TrialSignup, clean_code,
+)
 from app.utils.email import send_email
 from app.utils.theme import team_palette, theme_css
+from app.utils.trial_sheets import (
+    MAX_SCANS, BadScan, assessors_for, assignment_map, drill_sheets, group_for, qr_code, save_scan, score_sheets, who_on,
+)
 from app.utils.trials import BadSave, clean_email, day_people, my_sheet, one_line, save_mark, trials_on
 
 bp = Blueprint('trial_public', __name__, url_prefix='/trials')
@@ -216,11 +221,65 @@ def _assessor_day(code, day_id):
 def scoring_context(day, author_key):
     """What the scoring page needs, for a guest or a leader."""
     scores, notes = my_sheet(day, author_key)
-    people = day_people(day)
+    people, assigned = day_people(day), assignment_map(day)
+    drill_notes = (TrialDrillNote.query.filter_by(author_key=author_key)
+                   .filter(TrialDrillNote.activity_id.in_([a.id for a in day.activities])).all())
     return {'day': day, 'people': people, 'criteria': day.trial.criteria, 'scores': scores, 'notes': notes,
-            'tests': [a for a in day.activities if a.result_unit], 'author_key': author_key,
+            'author_key': author_key, 'VERDICTS': TrialNote.VERDICTS,
+            'drill_notes': {(n.activity_id, n.trialist_id): n.body for n in drill_notes},
+            'watching': {a.id: group_for(assigned, author_key, a.id) for a in day.watched},
+            'start': {'panel': 'score', 'group': group_for(assigned, author_key)},
             'results': {(r.activity_id, r.trialist_id): r.value for a in day.activities for r in a.results},
-            'groups': sorted({s.group for s in people if s.group})}
+            'groups': day.groups}
+
+
+def print_pages(day, back, only_for=None):
+    """The day on paper: the schedule, a notes sheet for each drill and
+    assessor, and an overall sheet each. `only_for`: one guest's own."""
+    assessors = assessors_for(day.trial)
+    only = only_for or (request.args.get('for') if request.args.get('for') in assessors else None)
+    part = request.args.get('part')
+
+    def qr(activity=None, key=None, group=None):
+        # Leaders only behind it: a guest's own code must never be on paper
+        return qr_code(url_for('trials.scans', day_id=day.id, _external=True, activity=activity and activity.id,
+                               assessor=key, group=group or None))
+
+    return render_template(
+        'trials/print.html', day=day, trial=day.trial, back=back, guest=bool(only_for), assessors=assessors,
+        only=only, part=part, qr=qr, people=day_people(day), who=who_on(day, assessors),
+        drill_pages=drill_sheets(day, assessors, only) if part in (None, 'drills') else [],
+        score_pages=score_sheets(day, assessors, only) if part in (None, 'overall') else [])
+
+
+def keep_scans(day, author_key, author_name, uploaded_by, back):
+    """Save the photos a form sent. JSON for the page's own uploads."""
+    ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    activity = next((a for a in day.activities if str(a.id) == request.form.get('activity')), None)
+    group = request.form.get('group')
+    group = int(group) if (group or '').isdigit() and int(group) in day.groups else None
+    files = [f for f in request.files.getlist('photos') if f and f.filename]
+    problem = None if files else 'Choose a photo first.'
+    if TrialScan.query.filter_by(day_id=day.id).count() + len(files) > MAX_SCANS:
+        problem = f'There are already {MAX_SCANS} sheets for this date. Delete some first.'
+    if not problem:
+        try:
+            for file in files:
+                save_scan(file, day, uploaded_by, activity=activity, author_key=author_key,
+                          author_name=author_name, group=group)
+        except BadScan as e:
+            problem = str(e)
+    if problem:
+        db.session.rollback()
+        if ajax:
+            return jsonify(ok=False, message=problem), 422
+        flash(problem, 'danger')
+        return redirect(back)
+    db.session.commit()
+    if ajax:
+        return jsonify(ok=True)
+    flash(f"{len(files)} sheet{'' if len(files) == 1 else 's'} added.", 'success')
+    return redirect(back)
 
 
 def save_response(day, author_key, author_name):
@@ -239,7 +298,8 @@ def save_response(day, author_key, author_name):
 @bp.route('/assess/<string:code>')
 def assess_home(code):
     assessor, trial = _assessor(code)
-    return _page('trials/public/assess_home.html', trial, title=trial.name, assessor=assessor, today=date.today())
+    return _page('trials/public/assess_home.html', trial, title=trial.name, assessor=assessor, today=date.today(),
+                 watching={d.id: group_for(assignment_map(d), f'a{assessor.id}') for d in trial.days})
 
 
 @bp.route('/assess/<string:code>/days/<int:day_id>')
@@ -248,6 +308,7 @@ def assess_day(code, day_id):
     return _page('trials/assess.html', day.trial, title=f'Scoring {day.label}', guest=assessor,
                  back=url_for('trial_public.assess_home', code=assessor.access_code),
                  save_url=url_for('trial_public.assess_save', code=assessor.access_code, day_id=day.id),
+                 my_scans=TrialScan.query.filter_by(day_id=day.id, author_key=f'a{assessor.id}').count(),
                  **scoring_context(day, f'a{assessor.id}'))
 
 
@@ -255,3 +316,19 @@ def assess_day(code, day_id):
 def assess_save(code, day_id):
     assessor, day = _assessor_day(code, day_id)
     return save_response(day, f'a{assessor.id}', assessor.name)
+
+
+@bp.route('/assess/<string:code>/days/<int:day_id>/print')
+def assess_print(code, day_id):
+    assessor, day = _assessor_day(code, day_id)
+    return print_pages(day, back=url_for('trial_public.assess_day', code=assessor.access_code, day_id=day.id),
+                       only_for=f'a{assessor.id}')
+
+
+@bp.route('/assess/<string:code>/days/<int:day_id>/sheets', methods=['POST'])
+@limiter.limit('60 per hour')
+def assess_scans(code, day_id):
+    """A guest's photos of their own paper sheets, for the leaders to type up."""
+    assessor, day = _assessor_day(code, day_id)
+    return keep_scans(day, f'a{assessor.id}', assessor.name, assessor.name,
+                      url_for('trial_public.assess_day', code=assessor.access_code, day_id=day.id))

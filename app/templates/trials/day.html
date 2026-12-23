@@ -23,7 +23,9 @@
 <div class="uc-page-header">
   <div><h1>{{ day.label }}{% if day.invite_only %} <span class="tr-pill"><i class="bi bi-lock-fill"></i> Invite only</span>{% endif %}</h1>
     <p>{{ day.times }}{% if day.location %} · {{ day.location }}{% endif %}</p></div>
-  <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ url_for('trials.edit_day', day_id=day.id) }}">Edit date</a>
+  <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="{{ url_for('trials.edit_day', day_id=day.id) }}">Edit date</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('trials.print_day', day_id=day.id) }}"><i class="bi bi-printer"></i> Print</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('trials.scans', day_id=day.id) }}"><i class="bi bi-camera"></i> Paper sheets</a>
     <a class="btn btn-primary" href="{{ url_for('trials.assess', day_id=day.id) }}"><i class="bi bi-pencil-square"></i> Score</a></div>
 </div>
 {% if day.coach_notes %}<div class="hb-card mb-3"><span class="hb-label">Leaders only</span><div>{{ day.coach_notes|nl2br }}</div></div>{% endif %}
@@ -62,11 +64,9 @@
   <div class="tr-head"><h2>Register</h2>
     <span class="hb-muted"><b id="here-count">{{ signups|selectattr('attended')|list|length }}</b> here of {{ day.coming|length }} coming</span></div>
   {% if signups %}
-  <div class="d-flex gap-3 mb-3 flex-wrap">
+  <div class="d-flex gap-2 mb-3 flex-wrap">
     <form method="post" action="{{ url_for('trials.bibs', day_id=day.id) }}">{{ m.csrf() }}<button class="btn btn-sm btn-outline-secondary">Give out bib numbers</button></form>
-    <form method="post" action="{{ url_for('trials.groups', day_id=day.id) }}" class="d-flex gap-2 align-items-center">{{ m.csrf() }}
-      <label for="group-count" class="hb-muted small">Split into</label><input class="form-control form-control-sm" style="width:4.5rem" id="group-count" name="count" type="number" min="1" max="20" value="{{ groups|length or 4 }}">
-      <button class="btn btn-sm btn-outline-secondary" {% if groups %}onclick="return confirm('Make new groups? This replaces the current ones.')"{% endif %}>even groups</button></form>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('trials.groups', day_id=day.id) }}"><i class="bi bi-people"></i> Groups &amp; assessors{% if day.groups %} ({{ day.groups|length }} groups){% endif %}</a>
   </div>
   <div class="tr-register">
   {% for s in signups %}{% set t = s.trialist %}
@@ -76,7 +76,7 @@
         <button class="tr-tick" aria-pressed="{{ 'true' if s.attended else 'false' }}" aria-label="{{ t.name }} is here"><i class="bi bi-check-lg"></i></button></form>
       <span class="tr-bib">{{ t.bib or '–' }}</span>
       <a href="{{ url_for('trials.person', trialist_id=t.id) }}">{{ t.name }}</a>
-      <span class="hb-muted small ms-auto text-end">{% if s.group %}Group {{ s.group }} · {% endif %}{{ t.matchup_short }}{% if s.status != 'going' %} {{ s.status_label }}{% endif %}{% if t.needs %} <i class="bi bi-info-circle-fill" title="{{ t.needs }}" aria-label="Has a note for coaches"></i>{% endif %}</span>
+      <span class="hb-muted small ms-auto text-end">{% if s.group %}{{ day.group_name(s.group) }} · {% endif %}{{ t.matchup_short }}{% if s.status != 'going' %} {{ s.status_label }}{% endif %}{% if t.needs %} <i class="bi bi-info-circle-fill" title="{{ t.needs }}" aria-label="Has a note for coaches"></i>{% endif %}</span>
     </div>
   {% endfor %}
   </div>

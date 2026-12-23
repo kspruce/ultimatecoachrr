@@ -1,0 +1,26 @@
+/* Trial sheets on paper: A4, black on white whatever the club's colours. */
+@page { size: A4; margin: 11mm; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #ddd; color: #000; font: 10.5pt/1.35 Arial, Helvetica, sans-serif; }
+.bar { position: sticky; top: 0; display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; padding: .7rem 1rem; background: #222; color: #fff; }
+.bar a { color: #fff; } .bar select, .bar button { font: inherit; padding: .4rem .7rem; max-width: 100%; } .bar span { opacity: .8; }
+.page { width: 210mm; max-width: 100%; margin: 1rem auto; padding: 11mm; background: #fff; }
+header { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 3mm; }
+header p { margin: 0; } h1 { margin: 1mm 0; font-size: 17pt; } h2 { font-size: 13pt; margin: 6mm 0 2mm; } h3 { font-size: 10.5pt; margin: 0 0 1mm; }
+.by { font-size: 11pt; } .line { display: inline-block; width: 50mm; border-bottom: 1px solid #000; }
+figure { margin: 0; text-align: center; flex: none; } figure img { width: 21mm; height: 21mm; display: block; margin: auto; } figcaption { font-size: 7pt; line-height: 1.2; }
+.look { margin: 0 0 3mm; }
+table { width: 100%; border-collapse: collapse; } thead { display: table-header-group; } tr { break-inside: avoid; }
+th, td { border: 1px solid #555; padding: 1.5mm 2mm; text-align: left; vertical-align: top; } th { background: #eee; font-size: 9pt; }
+small { display: block; font-size: 8pt; color: #333; }
+.time { width: 20mm; font-weight: bold; } .time small { font-weight: normal; }
+.bib { width: 13mm; font-size: 14pt; font-weight: bold; text-align: center; } .who { width: 42mm; font-weight: bold; overflow-wrap: anywhere; } .who small { font-weight: normal; }
+.again th { font-size: 8pt; font-weight: normal; padding: .8mm 2mm; }
+.result { width: 24mm; } .notes td { height: 18mm; } .overall td { height: auto; padding: 1mm 2mm; }
+.crits { display: grid; grid-template-columns: repeat(auto-fill, minmax(29mm, 1fr)); gap: 1mm 3mm; } .crits small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.overall .crits { line-height: 1.12; gap: .5mm 3mm; }
+.crits .verdict { grid-column: span 2; }
+.ring { display: inline-block; width: 5mm; text-align: center; font-size: 10pt; } .write { height: 9mm; margin-top: 1mm; border-top: 1px dotted #888; }
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(42mm, 1fr)); gap: 5mm; } .groups div { break-inside: avoid; }
+ul { margin: 0; padding: 0; list-style: none; } li { padding: .4mm 0; } li b { display: inline-block; min-width: 7mm; }
+@media print { body { background: none; } .bar { display: none; } .page { width: auto; margin: 0; padding: 0; } .page + .page { break-before: page; } }

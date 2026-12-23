@@ -42,6 +42,50 @@
     });
   });
 
+  // ── Photos of paper sheets: shrunk here and sent one at a time, so a
+  // pile of big phone photos gets through (a normal form without this) ────
+  async function shrink(file) {
+    if (!file.type.startsWith('image/')) return file;
+    try {
+      const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, 2200 / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      const small = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.85));
+      return small && small.size < file.size ? new File([small], 'sheet.jpg', { type: 'image/jpeg' }) : file;
+    } catch (e) { return file; }
+  }
+  $$('form[data-photos]').forEach(function (form) {
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      const input = form.elements.photos, button = form.querySelector('button'), say = form.querySelector('[data-photo-status]');
+      const files = Array.from(input.files);
+      button.disabled = true;
+      let sent = 0;
+      try {
+        for (const file of files) {
+          say.textContent = `Adding ${sent + 1} of ${files.length}…`;
+          const data = new FormData(form);
+          data.delete('photos');
+          data.append('photos', await shrink(file), file.name);
+          const reply = await fetch(form.action, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+          const answer = await reply.json().catch(() => null);
+          if (!reply.ok || !answer || !answer.ok) throw new Error((answer && answer.message) || "That didn't upload. Refresh the page and try again.");
+          sent += 1;
+        }
+        location.reload();
+      } catch (e) {
+        // Leave only what hasn't gone, so trying again doesn't add any twice
+        const left = new DataTransfer();
+        files.slice(sent).forEach(f => left.items.add(f));
+        input.files = left.files;
+        say.textContent = (sent ? `${sent} added. ` : '') + (e instanceof TypeError ? 'No signal. Try again when you have some.' : e.message);
+        button.disabled = false;
+      }
+    });
+  });
+
   // ── Scoring ─────────────────────────────────────────────────────────────
   const sheet = document.getElementById('tr-sheet');
   if (!sheet) return;
@@ -108,7 +152,7 @@
   window.addEventListener('online', flush);
 
   function counts(card) {
-    card.querySelector('.tr-done b').textContent = $$('.tr-dots', card).filter(d => d.querySelector('[aria-pressed=true]')).length;
+    card.querySelector('.tr-done b').textContent = $$('.tr-dots', card).filter(d => d.dataset.field === 'score' && d.querySelector('[aria-pressed=true]')).length;
   }
   const press = (button, on) => button.setAttribute('aria-pressed', on ? 'true' : 'false');
   const timers = new Map();
@@ -127,14 +171,14 @@
   $$('[data-trialist]', sheet).forEach(function (card) {
     const trialist = Number(card.dataset.trialist);
     $$('.tr-dots', card).forEach(function (dots) {
-      const id = Number(dots.dataset.id);
+      const field = dots.dataset.field, id = Number(dots.dataset.id) || null;
       dots.addEventListener('click', function (event) {
         const button = event.target.closest('button');
         if (!button) return;
         const on = button.getAttribute('aria-pressed') !== 'true';  // tap again to clear
         $$('button', dots).forEach(b => press(b, on && b === button));
         counts(card);
-        change({ trialist, field: 'score', id, value: on ? Number(button.value) : null });
+        change({ trialist, field, id, value: on ? (field === 'score' ? Number(button.value) : button.value) : null });
       });
     });
     const star = card.querySelector('.tr-standout');
@@ -152,7 +196,7 @@
     const at = `[data-trialist="${data.trialist}"] [data-field="${data.field}"]` + (data.id ? `[data-id="${data.id}"]` : '');
     const el = sheet.querySelector(at);
     if (!el) return;
-    if (data.field === 'score') $$('button', el).forEach(b => press(b, Number(b.value) === data.value));
+    if (data.field === 'score' || data.field === 'verdict') $$('button', el).forEach(b => press(b, b.value === String(data.value)));
     else if (data.field === 'standout') press(el, data.value);
     else el.value = data.value;
   });
@@ -174,6 +218,10 @@
     tab.addEventListener('click', function () {
       $$('.tr-tab').forEach(t => t.classList.toggle('active', t === tab));
       $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== tab.dataset.view; });
+      if (group) group.value = tab.dataset.group || '';  // whoever they're watching for this one
+      filter();
     });
   });
+  const start = $$('.tr-tab').find(t => t.dataset.view === sheet.dataset.start);
+  if (start) start.click();
 })();
