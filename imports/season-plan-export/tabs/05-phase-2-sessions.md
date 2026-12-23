@@ -434,7 +434,7 @@ The same rules as Phase 1 apply. The source key (IF, BFD, DK, HB, UAP, Flik, SP,
 | 0:40 | Variable stall count | Stall 2 near the sidelines, 10 elsewhere | IF |
 | 1:00 | Quickly setting up the dump, then the shift call | The dump runs up the line and catches; the thrower immediately sets up as the new dump. Then the marker calls "shift" at stall 5 and the dump defender closes the upfield option | HB 36.3, 36.4 |
 | 1:30 | Water |  |  |
-| 1:40 | Double-team trap game | 5v5 on a 30 x 20 m pitch. Whenever the disc is within 3 m of a sideline, a second defender may join the mark until stall 6. A goal scores 1; a goal from a possession that got out of a double team within two passes scores 2. Start with the square-up and the two-player handler reset walked through once (full rules: Drills tab, New games) | Plan; HN Handler Situations; HN Excel Premium |
+| 1:40 | Lane-poach trap game | 5v5 on a 30 x 20 m pitch. Whenever the disc is within 3 m of a sideline, the defender of the nearest handler may poach the dump lane until stall 6. A goal scores 1; a goal from a possession that got off the line within two passes scores 2. Start with the square-up and the two-player handler reset walked through once (full rules: Drills tab, New games) | Plan; HN Handler Situations; HN Excel Premium |
 | 2:20 | Conditioned 7v7 | Every possession starts on a sideline, and a dead disc is tapped in at the nearest sideline | Flik; DK ch. 7 |
 | 2:45 | Free game and recap |  |  |
 
@@ -454,7 +454,7 @@ The same rules as Phase 1 apply. The source key (IF, BFD, DK, HB, UAP, Flik, SP,
 **What the games push players to do**
 
 - **Variable stall count (joint):** the third time the club has played it. Now ask about the cutters: "When the disc was trapped, where did the cutters go to help?"
-- **Double-team trap game (joint):** a second defender may join the mark near the sideline, and escaping within two passes doubles the goal. The trap is made worse than any real one, so squaring up and the early reset become the obvious answer. Ask: "With two markers on you, where was the space? Who was left free?"
+- **Lane-poach trap game (joint):** near the sideline a defender may leave their player to poach the dump lane, and escaping within two passes doubles the goal. With the reset taken away, squaring up and finding the free player become the obvious answer. Ask: "With the dump lane poached, where was the space? Who was left free?"
 - **Conditioned 7v7 (joint):** every possession starts on a sideline. The escape is practised at real spacing, many times.
 - **1v1 from the stack spot on the sideline (both):** an under only counts if it is caught off the line. Cutters learn to attack the break side and the middle when the disc is trapped.
 - **3-handler game with the shift call (1s):** the defence shuts the dump at stall 5. The handlers have to reset before the call. Ask: "At what stall did you turn to the dump? What happens if you wait?"
@@ -464,7 +464,7 @@ The same rules as Phase 1 apply. The source key (IF, BFD, DK, HB, UAP, Flik, SP,
 **Harder / easier**
 
 - **Variable stall count:** harder: widen the stall-2 zone to 8 m; easier: stall 4 in the zone.
-- **Double-team trap game:** harder: the double team may stay until stall 8; easier: the second defender must leave at stall 4.
+- **Lane-poach trap game:** harder: the poach may stay until stall 8; easier: the poacher must go back at stall 4.
 - **Conditioned 7v7 (sideline starts):** harder: stall 6; easier: the dump defender may not poach.
 - **Sideline trap with three handlers (1s):** harder: add a poaching dump defender; easier: no shift call.
 
@@ -682,7 +682,7 @@ By the time squads are announced, Phase 1's skills have been tested against live
 
 | Area | Weeks | What players can now do |
 | --- | --- | --- |
-| Retention | 14, 21, 22 | Reset with two threats; dump and swing; get off the trap sideline early and upfield (Variable stall count, the double-team trap game); recognise the shift call; fast-break after a turnover |
+| Retention | 14, 21, 22 | Reset with two threats; dump and swing; get off the trap sideline early and upfield (Variable stall count, the lane-poach trap game); recognise the shift call; fast-break after a turnover |
 | Breaking the mark | 15, 16 | Break early while the mark sets; half-pivot and off-balance throws; beat a good mark using both sides; break for continuation |
 | Reading the pitch | 17, 22 | Scan before the catch; find the free player; know which spaces are dangerous for the disc's position; clear the dead space |
 | Cutting under pressure | 14, 15, 16, 21 | Get open from the stack spot against a back-shoulder defender while the thrower is marked (both squads, weeks 14, 16 and 21); get open with two threats; get open in shrinking space (Gauntlet); ho cutting shapes, give-and-go footwork and 3H lateral cuts (1s) |

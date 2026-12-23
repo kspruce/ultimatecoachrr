@@ -316,7 +316,7 @@ Phase 5 starts with a recovery week (w/c 31 Jul).
 | Trigger | The agreed sign that it's time to switch plans |
 | Scouting card | A one-page summary of an opponent's best players, sets and habits |
 | Out-of-timeout play | A set play run straight after our timeout |
-| Double team | Two defenders on the thrower or the reset for a few seconds |
+| Double team | Two defenders on the reset for a few seconds (never on the thrower: only one marker is allowed) |
 | Junk defence | An unusual mix of zone and person defence |
 | Short-stall game | A game played at stall 5 or stall 3 to make cuts start earlier |
 | Reset routine | One breath and one cue word after a mistake, then on to the next job |

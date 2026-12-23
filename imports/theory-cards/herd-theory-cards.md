@@ -865,7 +865,7 @@ The words these cards use, in one place. If a card uses a word you don’t know,
 
 **Diagram:** a trapped thrower on the sideline, with the four reset spots marked from worst to best.
 
-**At training:** week 21 joint session, throws against a trap, the Variable Stall Count game and the Double-team trap game. In the split sessions the 1s play the Sideline trap game and the 2s the sideline wrinkle and the Sideline-start game.
+**At training:** week 21 joint session, throws against a trap, the Variable Stall Count game and the Lane-poach trap game. In the split sessions the 1s play the Sideline trap game and the 2s the sideline wrinkle and the Sideline-start game.
 
 **On your own:** sketch a trapped thrower and mark the four reset spots from worst to best. Then check your sketch against the card.
 

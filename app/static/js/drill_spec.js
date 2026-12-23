@@ -26,8 +26,16 @@
 //             throws: [[n, [x, y], ...]]     the same for disc n (1 = the
 //                                            first in start), when several
 //                                            discs are in play
-//             sharp: true                    straight lines between the bends
-//                                            (footwork patterns), not curves}]
+//             sharp: true                    keep every bend exactly where it
+//                                            is written (cone patterns)}]
+//
+// Players run straight and plant to change direction, as cutters do: a cut
+// or move is straight lines between its bends, never a curve. Unless the
+// stage is `sharp`, each bend is also set to a coaching angle: a turn under
+// 25 degrees is dropped (the run goes straight), others become 45, 90 or 135
+// degrees, whichever is nearest, and a turn near 180 (an in-out cut) is kept.
+// The run's start and end stay put; only the plant point moves. Throws are
+// still drawn as curves, since discs curve.
 // A cut's label is the player's; for a defender with the same label as an
 // attacker, write d:LABEL.
 //
@@ -165,8 +173,43 @@
             const id = byLabel[label] || byLabel['d:' + label];
             return objects.find(o => o.herdId === id);
         };
+        const turnAt = (a, b, c) => {
+            const v1 = {x: b.x - a.x, y: b.y - a.y}, v2 = {x: c.x - b.x, y: c.y - b.y};
+            const cos = (v1.x * v2.x + v1.y * v2.y) / ((Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y)) || 1);
+            return Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+        };
+        // Move b so the run turns by `turn` degrees there, keeping a and c:
+        // the points where it does lie on a circle through a and c, so take
+        // the one nearest b, on b's side of the line a-c
+        const snapBend = (a, b, c, turn) => {
+            const L = Math.hypot(c.x - a.x, c.y - a.y);
+            if (!L) return b;
+            const m = {x: (a.x + c.x) / 2, y: (a.y + c.y) / 2};
+            let n = {x: -(c.y - a.y) / L, y: (c.x - a.x) / L};
+            if ((b.x - m.x) * n.x + (b.y - m.y) * n.y < 0) n = {x: -n.x, y: -n.y};
+            const phi = (180 - turn) * Math.PI / 180;   // the angle inside the bend
+            const R = L / (2 * Math.sin(phi));
+            const o = {x: m.x + n.x * L / (2 * Math.tan(phi)), y: m.y + n.y * L / (2 * Math.tan(phi))};
+            const d = Math.hypot(b.x - o.x, b.y - o.y);
+            let p = d ? {x: o.x + (b.x - o.x) * R / d, y: o.y + (b.y - o.y) * R / d} : {x: o.x + n.x * R, y: o.y + n.y * R};
+            if ((p.x - m.x) * n.x + (p.y - m.y) * n.y <= 0) p = {x: o.x + n.x * R, y: o.y + n.y * R};
+            return p;
+        };
+        const plantCuts = pts => {
+            pts = pts.slice();
+            for (let i = 1; i < pts.length - 1;) {
+                const turn = turnAt(pts[i - 1], pts[i], pts[i + 1]);
+                if (turn < 25) { pts.splice(i, 1); continue; }
+                if (turn < 157.5) {
+                    const target = [45, 90, 135].reduce((best, t) => Math.abs(t - turn) < Math.abs(best - turn) ? t : best);
+                    pts[i] = snapBend(pts[i - 1], pts[i], pts[i + 1], target);
+                }
+                i++;
+            }
+            return pts;
+        };
         const line = (from, points, style, sharp) => {
-            const l = new DD.HerdLine({points: [], lineStyle: style, smooth: !sharp && points.length > 2, arrow: true,
+            const l = new DD.HerdLine({points: [], lineStyle: style, smooth: style === 'throw' && points.length > 2, arrow: true,
                 herdFrom: from.herdId, delay: style === 'throw' ? 0.5 : 0, herdId: newId()});
             l.setAbsolutePoints(points.map(p => new fabric.Point(p.x, p.y)));
             return plain(l);
@@ -179,7 +222,8 @@
                 (list || []).forEach(([label, ...pts]) => {
                     const o = find(label);
                     if (!o) throw new Error(`${spec.key}: no ${label}`);
-                    arrows.push(line(o, [{x: o.left, y: o.top}, ...pts.map(([x, y]) => at(x, y))], style, s.sharp));
+                    const run = [{x: o.left, y: o.top}, ...pts.map(([x, y]) => at(x, y))];
+                    arrows.push(line(o, s.sharp ? run : plantCuts(run), style));
                 });
             });
             const throws = (s.throws || []).slice();

@@ -37,18 +37,18 @@ window.DRAWINGS = [
         start: [
             ['cone', '', 5, 3], ['cone', '', 20, 3], ['cone', '', 35, 3],
             ['cone', '', 5, 17], ['cone', '', 20, 17], ['cone', '', 35, 17],
-            ['o', 'H1', 15, 18.4], ['o', 'H2', 10, 13], ['o', 'H3', 12, 7], ['o', 'C1', 25, 9], ['o', 'C2', 28, 14],
-            ['d', 'H1', 16.6, 16.4], ['d', 'X', 14, 8.5], ['d', 'H2', 12.4, 12.1], ['d', 'C1', 23.6, 11.2],
-            ['d', 'C2', 26.5, 16.1],
+            ['o', 'H1', 15, 18.4], ['o', 'H2', 10, 13], ['o', 'H3', 12, 6], ['o', 'C1', 25, 9], ['o', 'C2', 28, 14],
+            ['d', 'H1', 16.6, 16.4], ['d', 'H2', 11.8, 11.2], ['d', 'H3', 13.8, 4.2], ['d', 'C1', 24, 10.5],
+            ['d', 'C2', 27, 15.4],
             ['disc', 'H1'],
         ],
         stages: [
-            {name: 'Double team', notes: 'The disc is in a trap zone, so a second defender joins the mark until stall 6. Someone is left free.',
-             cuts: [['X', [13.4, 16.2]]]},
-            {name: 'Square up', notes: 'H1 squares up to the middle and finds H3, the player the double team left.',
-             cuts: [['H3', [17, 9]]], throw: [17, 9]},
-            {name: 'Off the line', notes: 'Out of the double team within two passes: a goal from here scores 2.',
-             cuts: [['C1', [29, 5.5]], ['d:C1', [27.6, 7]]], throw: [29, 5.5]},
+            {name: 'Poach the dump lane', notes: 'The disc is in a trap zone, so H2\'s defender leaves them and poaches the dump lane until stall 6. The reset isn\'t there, but H2 is free.',
+             moves: [['d:H2', [12.4, 16.4]]]},
+            {name: 'Square up', notes: 'H1 squares up to the middle and finds H2, who moves into space away from the poacher.',
+             cuts: [['H2', [12, 9], [18, 10]]], throw: [[21, 14], [18, 10]]},
+            {name: 'Off the line', notes: 'Off the line within two passes: a goal from here scores 2. At stall 6 the poacher has to pick their player up again.',
+             cuts: [['C1', [29, 5.5]], ['d:C1', [27.6, 7]]], moves: [['d:H2', [19.8, 8.2]]], throw: [29, 5.5]},
         ],
     },
     {
@@ -127,7 +127,7 @@ window.DRAWINGS = [
             {name: 'Trapped', notes: 'Every possession starts on the trap sideline with a trap mark set. H2 gets the dump early, before the defence can call "shift" at stall 5.',
              cuts: [['H2', [9, 21.5]]], throw: [9, 21.5]},
             {name: 'Off the line', notes: 'H3 comes into the middle: an escape to the middle or break side within two passes scores a bonus point.',
-             cuts: [['H3', [15, 10]], ['d:H3', [16.4, 11]]], throw: [15, 10]},
+             cuts: [['H3', [15, 10]], ['d:H3', [16.4, 11]]], throw: [[6, 14], [15, 10]]},
         ],
     },
     {
@@ -154,9 +154,9 @@ window.DRAWINGS = [
         ],
         stages: [
             {name: 'Turn round', notes: 'Nothing forward by stall 4, so H1 turns to the dump. A pass backwards allows stall 10.',
-             cuts: [['H2', [13, 10]]], throw: [13, 10]},
+             cuts: [['H2', [13, 10]]], moves: [['d:H2', [14.8, 8.2]]], throw: [13, 10]},
             {name: 'Swing', notes: 'The dump buys time and the swing follows. From week 14 a completed dump and swing scores a bonus point.',
-             cuts: [['H1', [16, 16]], ['d:H1', [17.4, 14.6]]], throw: [16, 16]},
+             cuts: [['H1', [16, 16.5]], ['d:H1', [19, 15.6]]], throw: [16, 16.5]},
         ],
     },
     {
@@ -168,8 +168,8 @@ window.DRAWINGS = [
         ],
         stages: [
             {name: 'Set-up', notes: 'The cutter starts on a stack spot 15 m out with the defender on their back shoulder. The thrower has a live mark.'},
-            {name: 'Get open by stall 6', notes: 'The cutter has until stall 6 to get open, under or away; the thrower has to get the disc past the mark. Then rotate one place.',
-             cuts: [['C', [56, 22.5], [51, 25]], ['D', [57, 22], [52.4, 25.8]]], throw: [51, 25]},
+            {name: 'Get open by stall 6', notes: 'The cutter has until stall 6 to get open, under or away. Here they step deep to set the defender up, plant, and cut under; the thrower has to get the disc past the mark. Then rotate one place.',
+             cuts: [['C', [64.5, 17], [52, 25]], ['D', [65.4, 15], [53.8, 26.4]]], throw: [52, 25]},
         ],
     },
     {
@@ -184,8 +184,8 @@ window.DRAWINGS = [
         stages: [
             {name: 'Timeout', notes: 'Every possession starts from a timeout, here mid-pitch at stall 7. The defence may poach the nearest lane for three seconds.',
              moves: [['d:C2', [56, 16]]]},
-            {name: 'Second option', notes: 'The poach takes the first look away, so the play goes to its second option: C2, left by the poacher.',
-             cuts: [['C2', [68, 12], [80, 10]], ['C3', [57, 26]]], throw: [80, 10]},
+            {name: 'Second option', notes: 'The poach takes the first look away, so the play goes to its second option: C2, left by the poacher, sets up under then breaks deep.',
+             cuts: [['C2', [67, 16.5], [80, 9]], ['C3', [57, 26]]], throw: [80, 9]},
         ],
     },
     {
@@ -1138,7 +1138,7 @@ window.DRAWINGS = [
             {name: 'Square up', notes: 'Trapped on the line: the thrower squares up to the middle of the pitch.'},
             {name: 'Reset behind', notes: 'The reset comes behind the disc for the pass.',
              cuts: [['R', [11.5, 17.5]], ['d:R', [13.4, 15.6]]], throw: [11.5, 17.5]},
-            {name: 'Bounce back', notes: 'The thrower moves off the line and gets it straight back. Then the double-team drill: two markers on the disc.',
+            {name: 'Bounce back', notes: 'The thrower moves off the line and gets it straight back. Then the dump-poach drill: the reset\'s defender poaches the dump lane, so the thrower squares up and finds the reset in new space.',
              cuts: [['T', [17, 14]], ['d:T', [18.6, 12]]], throw: [17, 14]},
         ],
     },
