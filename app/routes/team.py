@@ -21,8 +21,8 @@ from app.models.team_settings import TeamSettings
 from datetime import date, datetime
 from app.utils.team_filter import get_current_team_id
 from app.models.season import SeasonRoster
-from app.utils.season import (current_season, player_seasons, put_on_roster, roster_entry, roster_rows, team_squads,
-                              viewing_season, viewing_squad)
+from app.utils.season import (copy_roster, current_season, player_seasons, put_on_roster, roster_entry, roster_rows,
+                              team_squads, viewing_season, viewing_squad)
 import re
 import random
 
@@ -137,6 +137,11 @@ def update_roster_field(player_id):
         season = Season.query.filter_by(id=data.get('season_id'), team_organization_id=team_id).first()
         if season is None:
             return jsonify({'success': False, 'message': 'Pick a season first'}), 400
+        current = current_season(team_id)
+        if current is not None and season.start_date > current.start_date:
+            # Planning ahead: start from this season's roster, or the one
+            # player edited would be the whole of the next season's
+            copy_roster(season)
         row = roster_entry(player, season) or put_on_roster(player, season, None, player.jersey_number,
                                                             player.position)
         if field == 'jersey':

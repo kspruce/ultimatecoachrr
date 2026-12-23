@@ -152,9 +152,14 @@ def _dates_message(season, report):
 @coach_required
 def make_current(season_id):
     season = _team_season_or_404(season_id)
+    previous = seasons.current_season(season.team_organization_id)
+    # An empty roster would leave the club with no active players
+    copied = seasons.copy_roster(season)
     seasons.set_current(season)
     db.session.commit()
-    flash(f'{season.name} is now the current season.', 'success')
+    flash(f'{season.name} is now the current season.'
+          + (f' It had no roster, so it starts with the {previous.name} one ({copied} players).' if copied else ''),
+          'success')
     return redirect(url_for('seasons.index'))
 
 
@@ -239,19 +244,28 @@ def new():
               f'Earlier seasons are kept and can be picked from the season menu.', 'success')
         return redirect(url_for('seasons.roster', season_id=season.id))
 
-    # Last season's roster first (ticked), then everyone else (unticked)
+    # Last season's roster first (ticked), then everyone else (unticked),
+    # with anything already planned on the new season's roster kept
+    existing = Season.query.filter_by(team_organization_id=team_id, year=year).first()
+    planned = {r.player_id: r for r in existing.roster} if existing else {}
+
+    def form_row(player, entry, checked):
+        plan = planned.get(player.id)
+        return {'player': player, 'entry': entry, 'details': plan or entry,
+                'checked': plan.on_team if plan else checked}
+
     rows, seen = [], set()
     if previous is not None:
         for entry in previous.roster.join(Player).order_by(Player.name):
-            rows.append({'player': entry.player, 'entry': entry, 'checked': entry.on_team})
+            rows.append(form_row(entry.player, entry, entry.on_team))
             seen.add(entry.player_id)
     for player in Player.query.filter_by(team_organization_id=team_id).order_by(Player.name):
         if player.id not in seen:
-            rows.append({'player': player, 'entry': None, 'checked': previous is None and player.active})
+            rows.append(form_row(player, None, previous is None and player.active))
     return render_template('seasons/new.html', rows=rows, squads=squads, previous=previous, year=year,
                            label=Season(year=year, start_date=default_start, end_date=default_end).name,
                            start_date=default_start, end_date=default_end,
-                           existing=Season.query.filter_by(team_organization_id=team_id, year=year).first())
+                           existing=existing)
 
 
 @bp.route('/<int:season_id>/roster', methods=['GET', 'POST'])

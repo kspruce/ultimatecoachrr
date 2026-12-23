@@ -11,7 +11,6 @@ from app.models.session import Attendance, SessionPlan
 from app.models.team_settings import TeamSettings
 from app.models.tournament import Tournament
 from app.models.user import User
-from app.utils.season import ensure_seasons
 from tests import stats_data
 
 TODAY = date.today()
@@ -20,8 +19,8 @@ TODAY = date.today()
 @pytest.fixture
 def club(app):
     team = stats_data.build_team()
-    players = stats_data.build_players(team, 3)
-    ensure_seasons(team.id)
+    stats_data.build_season(team)
+    players = stats_data.build_players(team, 3)  # onto its roster
     coach = User(username='coach', email='coach@example.com', role='coach', team_organization_id=team.id)
     coach.set_password('x')
     db.session.add(coach)

@@ -29,6 +29,20 @@ Team settings → **Seasons & squads** → **Start <year> season**:
    game-day pickers and sign-ups skip them. They keep their account and can
    still see their past seasons.
 
+**Until you start it.** An event dated after the current season ends (a
+January tournament entered in December, say) goes into the next season,
+which has no roster yet. Until it has one:
+
+- its tournaments and games use the current season's roster and squads;
+- it still shows on the home page, the game-day page and the sessions list.
+  The games and tournaments lists stay with the season you're viewing and
+  say how many they leave out;
+- the numbers beside each name when picking a squad come from the season
+  before, until the new one has a game or register of its own.
+
+Changing a player on the next season's roster, or pressing **Make current**
+on a season with no roster, first copies the current roster into it.
+
 ## Editing seasons
 
 **Season dates.** Changing a season's dates moves every game, tournament
@@ -67,7 +81,11 @@ games and tournaments; they just no longer have a squad.
 - Logic: `app/utils/season.py`. `change_dates()` sets a season's dates and
   re-files rows with `refile()`; `shaped_dates()` gives a new season's
   dates (tests: `tests/test_season_dates.py`). Use `scope_games()`, `scope_tournaments()`,
-  `scope_sessions()` and `season_players()` to follow the season switcher.
+  `scope_sessions()` and `season_players()` to follow the season switcher,
+  with `ahead=True` on pages about what's on next. `roster_season()` says
+  whose roster an event uses (tests: `tests/test_new_year.py`).
+- Tests with events around today should call `stats_data.build_season()`,
+  so they don't depend on the time of year they run.
 - `Player.active` always means "on the current season's roster and hasn't
   left", so existing `active=True` queries offer this season's roster.
 - Existing teams are set up the first time they're opened: a season for each

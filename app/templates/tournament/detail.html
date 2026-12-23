@@ -204,9 +204,9 @@
         <thead><tr>
           <th>Player</th><th>Answer</th>
           {% if numbers %}
-          <th class="hide-sm num"><button type="button" class="js-sort" data-sort="attendance" title="Sessions attended this season, of those with a register taken">Trained</button></th>
-          <th class="hide-sm num"><button type="button" class="js-sort" data-sort="games" title="Games played this season">Games</button></th>
-          {% if show_rating %}<th class="hide-sm num"><button type="button" class="js-sort" data-sort="per" title="Player Efficiency Rating this season (players with enough recorded points)">PER</button></th>{% endif %}
+          <th class="hide-sm num"><button type="button" class="js-sort" data-sort="attendance" title="Sessions attended {{ 'in ' ~ numbers_season.name if numbers_season else 'so far' }}, of those with a register taken">Trained</button></th>
+          <th class="hide-sm num"><button type="button" class="js-sort" data-sort="games" title="Games played {{ 'in ' ~ numbers_season.name if numbers_season else 'so far' }}">Games</button></th>
+          {% if show_rating %}<th class="hide-sm num"><button type="button" class="js-sort" data-sort="per" title="Player Efficiency Rating {{ 'in ' ~ numbers_season.name if numbers_season else 'so far' }} (players with enough recorded points)">PER</button></th>{% endif %}
           {% endif %}
           <th class="hide-sm">Note</th><th>Pick</th>
         </tr></thead>
@@ -253,7 +253,7 @@
     </div>
   </div>
   {% if numbers %}
-  <p class="small text-muted">Trained, games{% if show_rating %} and PER{% endif %} are for this tournament's season, up to its first day. Tap a heading to sort. <a href="{{ url_for('team.feature_settings', _anchor='selection') }}">Hide these numbers</a></p>
+  <p class="small text-muted">Trained, games{% if show_rating %} and PER{% endif %} are {% if numbers_season and numbers_season.id != tournament.season_id %}from the {{ numbers_season.name }} season, as nothing has been recorded in this tournament's season yet{% else %}for this tournament's season, up to its first day{% endif %}. Tap a heading to sort. <a href="{{ url_for('team.feature_settings', _anchor='selection') }}">Hide these numbers</a></p>
   {% else %}
   <p class="small text-muted">Want training attendance and games played beside each name? <a href="{{ url_for('team.feature_settings', _anchor='selection') }}">Turn it on in team settings</a>.</p>
   {% endif %}

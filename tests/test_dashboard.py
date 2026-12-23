@@ -38,8 +38,8 @@ def _user(team, username, role, player=None):
 @pytest.fixture
 def club(app):
     team = stats_data.build_team()
-    players = stats_data.build_players(team, 4)
-    ensure_seasons(team.id)
+    stats_data.build_season(team)
+    players = stats_data.build_players(team, 4)  # onto its roster
     coach = _user(team, 'coach', 'coach')
     player_user = _user(team, 'sam', 'player', players[0])
     tournament = Tournament(name='Nationals', start_date=TODAY + timedelta(days=9),

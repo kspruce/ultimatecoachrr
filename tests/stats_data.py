@@ -9,6 +9,7 @@ from app import db
 from app.models.game import Game
 from app.models.player import Player
 from app.models.point import Point, LineUp
+from app.models.season import Season
 from app.models.team_organization import TeamOrganization
 from app.models.tournament import Tournament
 from app.models.user import User
@@ -29,6 +30,19 @@ def build_team(name='Thundering Herd', slug='herd'):
     db.session.add(team)
     db.session.commit()
     return team
+
+
+def build_season(team, start=-210, end=150, year=None, current=True):
+    """A season running from `start` to `end` days from today. The default
+    has today well inside it, so events a few weeks either side are in the
+    same season whatever day the tests run (a calendar-year season would
+    split them around new year; tests/test_new_year.py covers that)."""
+    today = date.today()
+    season = Season(team_organization_id=team.id, year=year or today.year, is_current=current,
+                    start_date=today + timedelta(days=start), end_date=today + timedelta(days=end))
+    db.session.add(season)
+    db.session.commit()
+    return season
 
 
 def build_admin(team, username='admin', superadmin=True):
