@@ -11,7 +11,8 @@ that may point at a drill in the club's library.
 - TrialActivity: a line of the day's run sheet. May use a drill, and may be a
   test with a result to write down (a time, a count). One of kind 'stations'
   is a block of drills run at once: its `stations` are TrialActivity rows too,
-  and the groups go round them, a turn at each.
+  and the groups go round them, a turn at each. A game with `pitches` is a
+  rotation of the teams across them (app/utils/trial_games.py).
 - TrialCriterion: something every trialist is scored on, 1 to 5.
 - Trialist: someone trialling. No account: their access code opens their page.
 - TrialSignup: a trialist on a day (invited / coming / not coming), whether
@@ -27,9 +28,11 @@ that may point at a drill in the club's library.
   per trialist, whoever wrote it down.
 
 The people at a day are split three ways, and each item on the run sheet says
-which it uses: mixed groups, FMP and MMP groups, or scrim teams (SPLITS).
+which it uses: mixed groups, FMP and MMP groups, scrim teams, or mini teams
+for 3v3 (SPLITS).
 Group numbers never overlap between them, so one number says which group is
-meant: 1, 2... are mixed groups, 101... FMP, 151... MMP and 201... teams.
+meant: 1, 2... are mixed groups, 101... FMP, 151... MMP, 201... scrim teams
+and 301... mini teams.
 
 `author_key` says who scored: 'u<user id>' for a login, 'a<assessor id>' for
 a guest assessor.
@@ -46,14 +49,14 @@ CODE_LENGTH = 8
 
 # (key, what it's called, the TrialSignup attribute holding it)
 SPLITS = [('groups', 'Mixed groups', 'group'), ('matchup', 'FMP and MMP groups', 'match_group'),
-          ('teams', 'Scrim teams', 'team')]
-SPLIT_BASE = {'groups': 0, 'matchup': 100, 'teams': 200}  # the base itself means everyone in the split
+          ('teams', 'Scrim teams', 'team'), ('minis', 'Mini teams', 'mini_team')]
+SPLIT_BASE = {'groups': 0, 'matchup': 100, 'teams': 200, 'minis': 300}  # the base itself means everyone in the split
 FMP_BASE, MMP_BASE = 100, 150
-MAX_GROUPS = 20
+MAX_GROUPS, MAX_MINIS = 20, 60
 
 
 def split_of(number):
-    return 'teams' if number >= 200 else 'matchup' if number >= 100 else 'groups'
+    return 'minis' if number >= 300 else 'teams' if number >= 200 else 'matchup' if number >= 100 else 'groups'
 
 
 def clean_code(text):
@@ -131,6 +134,7 @@ class TrialDay(db.Model):
     fmp_groups = db.Column(db.Integer, nullable=False, default=0, server_default='0')
     mmp_groups = db.Column(db.Integer, nullable=False, default=0, server_default='0')
     team_count = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+    mini_count = db.Column(db.Integer, nullable=False, default=0, server_default='0')
     group_names = db.Column(db.JSON)
 
     trial = db.relationship('Trial', back_populates='days')
@@ -161,6 +165,8 @@ class TrialDay(db.Model):
             return run(FMP_BASE, self.fmp_groups, MMP_BASE) + run(MMP_BASE, self.mmp_groups, 200)
         if split == 'teams':
             return run(200, self.team_count, 300)
+        if split == 'minis':
+            return run(300, self.mini_count, 400)
         return run(0, self.group_count, 100)
 
     @property
@@ -209,6 +215,8 @@ class TrialDay(db.Model):
             base, word = (MMP_BASE, 'MMP') if number > MMP_BASE else (FMP_BASE, 'FMP')
             alone = sum(1 for n in self.groups_in('matchup') if (n > MMP_BASE) == (number > MMP_BASE)) == 1
             return word if alone else f'{word} {number - base}'
+        if number > 300:
+            return f'Mini {number - 300}'
         return f'Team {number - 200}' if number > 200 else f'Group {number}'
 
     @property
@@ -242,6 +250,20 @@ class TrialDay(db.Model):
                 for n, station in enumerate(stations)]))
             if at:
                 at += timedelta(minutes=(block.minutes or 0) + (block.swap_minutes or 0))
+        return rows
+
+    def rounds_of(self, activity):
+        """A game's rotation: [(start time or None, [(pitch, team, team)],
+        [teams sitting out])] for each round."""
+        start = next((at for at, a in self.run_sheet if a is activity), None)
+        at = datetime.combine(self.date, start) if start else None
+        rows, teams = [], self.groups_in(activity.split)
+        for row in (activity.fixtures or {}).get('games', []):
+            games = [(pitch, *game) for pitch, game in enumerate(row, start=1) if game]
+            playing = {t for _, a, b in games for t in (a, b)}
+            rows.append((at.time() if at else None, games, [t for t in teams if t not in playing]))
+            if at:
+                at += timedelta(minutes=(activity.minutes or 0) + (activity.swap_minutes or 0))
         return rows
 
     @property
@@ -283,9 +305,14 @@ class TrialActivity(db.Model):
     position = db.Column(db.Integer, nullable=False, default=0)
     kind = db.Column(db.String(10), nullable=False, default='drill')
     title = db.Column(db.String(120), nullable=False)
-    minutes = db.Column(db.Integer)          # for a block of stations, each turn
-    swap_minutes = db.Column(db.Integer)     # a block's time to move between turns
+    minutes = db.Column(db.Integer)          # each turn at stations, each game on pitches
+    swap_minutes = db.Column(db.Integer)     # between turns or games
     split = db.Column(db.String(10), nullable=False, default='groups', server_default='groups')  # see SPLITS
+    # A game's rotation, if it has one: `filmed` lists pitch numbers from 1
+    pitches = db.Column(db.Integer)
+    rounds = db.Column(db.Integer)
+    filmed = db.Column(db.JSON)
+    fixtures = db.Column(db.JSON)
     parent_id = db.Column(db.Integer, db.ForeignKey('trial_activity.id', ondelete='CASCADE'), index=True)
     saved_drill_id = db.Column(db.Integer, db.ForeignKey('saved_drill.id', ondelete='SET NULL'), index=True)
     look_for = db.Column(db.Text)            # for assessors
@@ -309,15 +336,26 @@ class TrialActivity(db.Model):
         return self.kind == self.BLOCK
 
     @property
+    def has_games(self):
+        return self.kind == 'game' and bool(self.pitches) and not self.parent_id
+
+    @property
+    def filmed_pitches(self):
+        return [p for p in self.filmed or [] if p <= (self.pitches or 0)]
+
+    def pitch_name(self, number):
+        return f'Pitch {number}' + (' (filmed)' if number in self.filmed_pitches else '')
+
+    @property
     def split_used(self):
         """A station's people are split however its block is."""
         return self.parent.split if self.parent else self.split
 
     @property
     def total_minutes(self):
-        if not self.is_block:
+        if not (self.is_block or self.has_games):
             return self.minutes or 0
-        turns = len(self.stations)
+        turns = len(self.stations) if self.is_block else self.rounds or 0
         return turns * (self.minutes or 0) + max(turns - 1, 0) * (self.swap_minutes or 0)
 
     @property
@@ -423,6 +461,7 @@ class TrialSignup(db.Model):
     group = db.Column('group_number', db.Integer)
     match_group = db.Column(db.Integer)
     team = db.Column('team_number', db.Integer)
+    mini_team = db.Column(db.Integer)
 
     trialist = db.relationship('Trialist', back_populates='signups')
     day = db.relationship('TrialDay', back_populates='signups')
@@ -442,7 +481,7 @@ class TrialSignup(db.Model):
     @property
     def numbers(self):
         """Every group they're in, one per split at most."""
-        return [n for n in (self.group, self.match_group, self.team) if n]
+        return [n for n in (self.group, self.match_group, self.team, self.mini_team) if n]
 
 
 class TrialAssessor(db.Model):
@@ -547,6 +586,7 @@ class TrialResult(db.Model):
 class TrialAssignment(db.Model):
     __tablename__ = 'trial_assignment'
     EVERYONE, NOBODY = 0, -1  # nobody: sitting this item out, whatever they do all day
+    PITCH = 1000              # 1001 on a game means they stay at its pitch 1
 
     id = db.Column(db.Integer, primary_key=True)
     team_organization_id = db.Column(db.Integer, db.ForeignKey('team_organization.id'), nullable=False, index=True)
@@ -574,6 +614,7 @@ class TrialScan(db.Model):
     author_key = db.Column(db.String(20), nullable=False)  # whose notes they are
     author_name = db.Column(db.String(100), nullable=False)
     group = db.Column('group_number', db.Integer)
+    other_group = db.Column(db.Integer)      # the other team, on a sheet for one game
     uploaded_by = db.Column(db.String(100), nullable=False)
     mime_type = db.Column(db.String(50), nullable=False)
     data = db.deferred(db.Column(db.Text, nullable=False))  # base64
@@ -582,6 +623,11 @@ class TrialScan(db.Model):
 
     day = db.relationship('TrialDay', back_populates='scans')
     activity = db.relationship('TrialActivity', back_populates='scans')
+
+    @property
+    def groups_text(self):
+        """The groups on it, as the scoring page's filter has them: '201 202'."""
+        return ' '.join(str(g) for g in (self.group, self.other_group) if g)
 
     @property
     def is_pdf(self):

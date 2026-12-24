@@ -209,7 +209,7 @@
     const q = search.value.trim().toLowerCase(), g = group ? group.value : '';
     $$('[data-find]', sheet).forEach(function (row) {
       const hit = /^\d+$/.test(q) ? row.dataset.find.split(' ')[0] === q : row.dataset.find.includes(q);
-      row.hidden = !(hit || !q) || (g !== '' && !row.dataset.groups.split(' ').includes(g));
+      row.hidden = !(hit || !q) || (g !== '' && !g.split(' ').some(n => row.dataset.groups.split(' ').includes(n)));
     });
   }
   search.addEventListener('input', filter);

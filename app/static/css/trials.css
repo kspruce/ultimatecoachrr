@@ -116,3 +116,5 @@ a.tr-dayrow:hover { color: var(--club-ink); }
 .tr-turns { overflow-x: auto; margin: .6rem 0 0; } .tr-turns table { border-collapse: collapse; min-width: 100%; font-size: .92rem; }
 .tr-turns th, .tr-turns td { padding: .35rem .6rem; border: 1px solid var(--rule); text-align: left; } .tr-turns th { background: var(--sunken); font-size: .85rem; }
 .tr-turns td:first-child { font-variant-numeric: tabular-nums; font-weight: 600; } .tr-turns .on { background: var(--ok-soft); font-weight: 700; }
+.tr-round { display: grid; gap: .5rem 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); padding: .6rem 0; border-top: 1px solid var(--rule); }
+.tr-round legend { float: left; grid-column: 1 / -1; font-size: .95rem; font-weight: 600; margin: 0; } .tr-round select + select { margin-top: .25rem; } .tr-round .form-label { display: block; }

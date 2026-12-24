@@ -12,7 +12,8 @@
 <div class="tr-sheetrow"><span class="tr-time">{{ at.strftime('%H:%M') if at else '' }}</span>
   <div class="tr-grow"><strong><i class="bi {{ a.icon }}" aria-hidden="true"></i> {{ a.title }}</strong>{% if a.total_minutes %} <span class="hb-muted">{{ a.total_minutes }} min</span>{% endif %}
   {% if stays.get(a.id) %}<div class="tr-ok"><i class="bi bi-eye-fill" aria-hidden="true"></i> You're staying at {{ stays[a.id].title }}: every group comes to you</div>
+  {% elif pitches.get(a.id) %}<div class="tr-ok"><i class="bi bi-eye-fill" aria-hidden="true"></i> You're staying at {{ a.pitch_name(pitches[a.id]) }}</div>
   {% elif mine is not none %}<div class="tr-ok"><i class="bi bi-eye-fill" aria-hidden="true"></i> {% if a.is_block and mine %}You're going round with{% else %}You're watching{% endif %} {{ day.group_name(mine)|replace('Everyone', 'everyone') }}</div>{% endif %}
-  {{ how(a) }}
+  {{ how(a) }}{{ rs.games(day, a, mine or none, pitches.get(a.id)) }}
   {% if a.is_block %}{{ rs.turns(day, a, mine or none) }}{% for s in a.stations %}<div class="mt-2"><b>{{ s.title }}</b>{{ how(s) }}</div>{% endfor %}{% endif %}</div></div>
 {% endfor %}

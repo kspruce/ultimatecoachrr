@@ -42,8 +42,9 @@ def assignment_map(day):
 
 
 def _whole(group):
-    """0 for everyone, None for nobody, else the group."""
-    return 0 if group in SPLIT_BASE.values() else None if group == TrialAssignment.NOBODY else group
+    """0 for everyone (at a pitch, everyone who plays there), None for nobody,
+    else the group."""
+    return 0 if group in SPLIT_BASE.values() or group > TrialAssignment.PITCH else None if group == TrialAssignment.NOBODY else group
 
 
 def group_for(assigned, key, activity):
@@ -63,6 +64,12 @@ def group_for(assigned, key, activity):
 def stays_at(assigned, key, block):
     """The station of a block an assessor stays at, if they do."""
     return next((s for s in block.stations if (key, s.id) in assigned), None)
+
+
+def pitch_for(assigned, key, activity):
+    """The pitch an assessor stays at for a rotation of games, if they do."""
+    group = assigned.get((key, activity.id), 0)
+    return group - TrialAssignment.PITCH if group > TrialAssignment.PITCH else None
 
 
 def goes_with(assigned, key):
@@ -116,6 +123,44 @@ def _row_height(sheet):
     return 11.9
 
 
+def _game_sheets(day, item, rounds, people, assessors, assigned, only):
+    """A sheet for each game, for whoever is watching it: the team they follow
+    then the team it's playing, or both teams for someone who stays at the
+    pitch. A game nobody is at has one with no name. Each assessor's are kept
+    together, in time order."""
+    found, blank = {}, []
+    for number, (at, games, _) in enumerate(rounds, start=1):
+        for pitch, a, b in games:
+            watched = {}
+            for key in assessors:
+                group = group_for(assigned, key, item)
+                if pitch_for(assigned, key, item) == pitch or (
+                        group == 0 and pitch_for(assigned, key, item) is None):
+                    watched[key] = None
+                elif group in (a, b):
+                    watched[key] = group
+            for key, team in (watched or {None: None}).items():
+                sides = [(t, in_group(people, t), team in (None, t)) for t in ((b, a) if team == b else (a, b))]
+                game = {'at': at, 'round': number, 'pitch': item.pitch_name(pitch), 'team': team, 'sides': sides,
+                        'groups': f'{sides[0][0]} {sides[1][0]}', **_game_heights(sides)}
+                (found.setdefault(key, []) if key else blank).append(game)
+    out = [{'activity': item, 'key': key, 'name': assessors[key], 'games': found[key]}
+           for key in assessors if key in found]
+    if blank:
+        out.append({'activity': item, 'key': None, 'name': None, 'games': blank})
+    return [sheet for sheet in out if only is None or sheet['key'] == only]
+
+
+def _game_heights(sides):
+    """Millimetres a row: two games to a page if they'll go, else one, with
+    more room for the team being watched than for the one it's playing."""
+    watched = sum(len(people) for _, people, watching in sides if watching)
+    others = sum(len(people) for _, people, watching in sides if not watching)
+    room = next((r for r in (82, 208) if r >= 10 * (watched + others)), 208)
+    height = (room - 10 * others) / max(watched, 1)
+    return {'height': round(max(10, min(height, 20)), 1), 'other_height': 10}
+
+
 def drill_sheets(day, assessors, only=None):
     """The notes sheets, in running order: [{'activity', 'key', 'name',
     'group', 'at', 'columns': [(heading, unit)], 'sections', 'height'}].
@@ -124,7 +169,8 @@ def drill_sheets(day, assessors, only=None):
     stations, whoever stays at one gets a sheet for it, and whoever goes round
     gets a single sheet with a column for each station in the order they reach
     it. Anyone nobody has been given goes on a sheet with the name left blank,
-    so no trialist is missed. `only`: just this assessor's."""
+    so no trialist is missed. Games on pitches have 'games' in place of
+    'sections' (see _game_sheets). `only`: just this assessor's."""
     people, assigned, starts, sheets = day_people(day), assignment_map(day), day.starts, []
 
     def add(activity, key, name, group, mine, columns=None):
@@ -146,6 +192,9 @@ def drill_sheets(day, assessors, only=None):
                 columns_for(group))
 
     for item in day.items:
+        if item.has_games and (rounds := day.rounds_of(item)):
+            sheets += _game_sheets(day, item, rounds, people, assessors, assigned, only)
+            continue
         if not item.is_block:
             if item.watched:
                 everyone(item, [(group, key, name) for key, name in assessors.items()
@@ -191,7 +240,8 @@ def score_sheets(day, assessors, only=None):
 
 def who_on(day, assessors):
     """Who's assessing, for the schedule: {activity id: [(group, [names])]}.
-    A station has whoever stays there; its block has whoever goes round."""
+    A station has whoever stays there; its block has whoever goes round. For
+    a pitch it's {(activity id, pitch): [names]}."""
     assigned, out = assignment_map(day), {}
     for item in day.items:
         if item.is_block and item.stations:
@@ -207,7 +257,9 @@ def who_on(day, assessors):
             groups = {}
             for key, name in assessors.items():
                 group = group_for(assigned, key, item)
-                if group is not None:
+                if item.has_games and (pitch := pitch_for(assigned, key, item)):
+                    out.setdefault((item.id, pitch), []).append(name)
+                elif group is not None:
                     groups.setdefault(group, []).append(name)
             out[item.id] = sorted(groups.items())
     return out
@@ -219,7 +271,8 @@ class BadScan(ValueError):
     """A file we can't keep, in words for whoever sent it."""
 
 
-def save_scan(file, day, uploaded_by, activity=None, author_key=None, author_name=None, group=None):
+def save_scan(file, day, uploaded_by, activity=None, author_key=None, author_name=None, group=None,
+              other_group=None):
     """Keep a photo (turned upright, shrunk, location data dropped) or a PDF."""
     raw = file.read(MAX_PDF + 1)
     if len(raw) > MAX_PDF:
@@ -237,8 +290,8 @@ def save_scan(file, day, uploaded_by, activity=None, author_key=None, author_nam
         image.save(out, 'JPEG', quality=78, optimize=True)
         raw, mime = out.getvalue(), 'image/jpeg'
     scan = TrialScan(team_organization_id=day.team_organization_id, day=day, activity=activity,
-                     author_key=author_key, author_name=author_name, group=group, uploaded_by=uploaded_by,
-                     mime_type=mime, data=base64.b64encode(raw).decode('ascii'))
+                     author_key=author_key, author_name=author_name, group=group,
+                     other_group=other_group, uploaded_by=uploaded_by, mime_type=mime, data=base64.b64encode(raw).decode('ascii'))
     db.session.add(scan)
     return scan
 

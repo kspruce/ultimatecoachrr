@@ -25,7 +25,7 @@
 {% else %}
 <div id="tr-sheet" data-url="{{ save_url }}" data-author="{{ author_key }}" data-csrf-url="{{ url_for('trial_public.csrf') }}" data-start="{{ start.panel }}">
 {% if day.watched %}<div class="hb-tabs mb-3" role="tablist"><button type="button" class="tr-tab active" data-view="score" data-group="{{ start.group or '' }}">Score players</button>
-  {% for a in day.watched %}<button type="button" class="tr-tab" data-view="note-{{ a.id }}" data-group="{{ (scan.group if scan else watching[a.id]) or '' }}">{{ a.title }}</button>{% endfor %}</div>{% endif %}
+  {% for a in day.watched %}<button type="button" class="tr-tab" data-view="note-{{ a.id }}" data-group="{{ (scan.groups_text if scan else watching[a.id]) or '' }}">{{ a.title }}</button>{% endfor %}</div>{% endif %}
 <div class="tr-find"><input class="form-control" id="tr-search" type="search" placeholder="Number or name" aria-label="Find by shirt number or name">
   {% if groups %}<select class="form-select w-auto" id="tr-group" aria-label="Group"><option value="">All groups</option>{{ m.group_options(day, none) }}</select>{% endif %}</div>
 

@@ -24,7 +24,7 @@ from app.utils.email import send_email
 from app.utils.theme import team_palette, theme_css
 from app.utils.trial_sheets import (
     MAX_SCANS, BadScan, assessors_for, assignment_map, drill_sheets, goes_with, group_for, qr_code, save_scan,
-    score_sheets, stays_at, who_on,
+    pitch_for, score_sheets, stays_at, who_on,
 )
 from app.utils.trials import BadSave, clean_email, day_people, my_sheet, one_line, save_mark, trials_on
 
@@ -236,6 +236,7 @@ def scoring_context(day, author_key):
             'drill_notes': {(n.activity_id, n.trialist_id): n.body for n in drill_notes},
             'watching': {a.id: group_for(assigned, author_key, a) for a in day.watched},
             'stays': {b.id: s for b in day.items if b.is_block and (s := stays_at(assigned, author_key, b))},
+            'pitches': {a.id: p for a in day.items if a.has_games and (p := pitch_for(assigned, author_key, a))},
             'start': {'panel': 'score', 'group': goes_with(assigned, author_key)},
             'results': {(r.activity_id, r.trialist_id): r.value for a in day.activities for r in a.results},
             'groups': day.groups}
@@ -264,8 +265,9 @@ def keep_scans(day, author_key, author_name, uploaded_by, back):
     """Save the photos a form sent. JSON for the page's own uploads."""
     ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
     activity = next((a for a in day.activities if str(a.id) == request.form.get('activity')), None)
-    group = request.form.get('group')
-    group = int(group) if (group or '').isdigit() and int(group) in day.groups else None
+    # One group, or both teams of a game: '201 202'
+    groups = [int(g) for g in (request.form.get('group') or '').split() if g.isdecimal() and int(g) in day.groups]
+    group, other = (groups + [None, None])[:2]
     files = [f for f in request.files.getlist('photos') if f and f.filename]
     problem = None if files else 'Choose a photo first.'
     if TrialScan.query.filter_by(day_id=day.id).count() + len(files) > MAX_SCANS:
@@ -274,7 +276,7 @@ def keep_scans(day, author_key, author_name, uploaded_by, back):
         try:
             for file in files:
                 save_scan(file, day, uploaded_by, activity=activity, author_key=author_key,
-                          author_name=author_name, group=group)
+                          author_name=author_name, group=group, other_group=other)
         except BadScan as e:
             problem = str(e)
     if problem:

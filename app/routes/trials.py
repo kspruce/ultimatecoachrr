@@ -16,7 +16,7 @@ from flask_login import current_user
 from app import db, login
 from app.models.drill import SavedDrill
 from app.models.trial import (
-    MAX_GROUPS, SPLIT_BASE, SPLITS, Trial, TrialActivity, TrialAssessor, TrialCriterion, TrialDay, Trialist, TrialNote, TrialScan, TrialSignup,
+    MAX_GROUPS, MAX_MINIS, SPLIT_BASE, SPLITS, Trial, TrialActivity, TrialAssessor, TrialAssignment, TrialCriterion, TrialDay, Trialist, TrialNote, TrialScan, TrialSignup,
     new_code,
 )
 from app.routes.theory import serve_image
@@ -25,10 +25,11 @@ from app.routes.trial_public import (
 )
 from app.utils.season import team_squads
 from app.utils.team_filter import get_current_team_id, team_row_or_404
+from app.utils.trial_games import MAX_PITCHES, MAX_ROUNDS, game_problems, refresh_games
 from app.utils.trial_import import read_people
-from app.utils.trial_sheets import assessors_for, assignment_map, set_assignments, stays_at, who_on
+from app.utils.trial_sheets import assessors_for, assignment_map, pitch_for, set_assignments, stays_at, who_on
 from app.utils.trials import (
-    STARTER_CRITERIA, clean_email, csv_cell, combine_into_teams, day_people, drop_lost_groups, note_columns, notes_by,
+    STARTER_CRITERIA, clean_email, csv_cell, combine_into_teams, day_people, deal_minis, drop_lost_groups, note_columns, notes_by,
     notes_text, one_line, review_rows, set_count, shared_shirts, split_groups, summarise, tests, trials_on,
 )
 
@@ -300,6 +301,7 @@ def day(day_id):
     return render_template('trials/day.html', title=day.label, trial=day.trial, day=day, drills=drills,
                            signups=signups, kinds=TrialActivity.KINDS, SPLITS=SPLITS,
                            shared=shared_shirts(day_people(day)),
+                           problems={a.id: game_problems(day, a) for a in day.items if a.has_games},
                            copy_from=[d for d in day.trial.days if d.id != day.id and d.activities])
 
 
@@ -319,8 +321,33 @@ def _set_split(activity):
         return
     activity.split = split
     for row in list(activity.assignments):
-        if row.group > 0:
+        if 0 < row.group < TrialAssignment.PITCH:
             activity.day.assignments.remove(row)
+
+
+def _set_pitches(activity):
+    """Turn a game into a rotation across pitches, or back into one game."""
+    f = request.form
+    activity.pitches = _int(f.get('pitches'), 1, MAX_PITCHES)
+    if not activity.pitches:
+        activity.rounds = activity.filmed = activity.swap_minutes = None
+        return
+    activity.kind = 'game'
+    activity.rounds = _int(f.get('rounds'), 1, MAX_ROUNDS) or 3
+    activity.swap_minutes = _int(f.get('swap_minutes'), 1, 60)
+    wanted = sorted({int(n) for n in re.findall(r'\d{1,3}', f.get('filmed') or '')})
+    activity.filmed = [n for n in wanted if 1 <= n <= activity.pitches] or None
+    if len(activity.filmed or []) < len(wanted):
+        flash(f"{activity.title} has {activity.pitches} pitch{'' if activity.pitches == 1 else 'es'}, "
+              "so check which are filmed.", 'warning')
+
+
+def _redraw(day, again=None):
+    """After anything that could change who's in the games."""
+    drop_lost_groups(day)
+    for title in refresh_games(day, again):
+        flash(f"{title}: the games you'd changed by hand have been worked out again, because the teams, pitches or "
+              'rounds changed.', 'warning')
 
 
 def _save_block(block):
@@ -346,6 +373,7 @@ def _save_activity(activity):
     if not activity.parent_id:  # a station's time is its block's
         activity.minutes = _int(f.get('minutes'), 1, 600) or (drill.recommended_duration if drill else None)
         _set_split(activity)
+        _set_pitches(activity)
     activity.look_for = (f.get('look_for') or '').strip()[:2000] or None
     activity.result_unit = one_line(f.get('result_unit'), 20) or None
     activity.lower_is_better = bool(f.get('lower_is_better'))
@@ -370,8 +398,8 @@ def add_activity(day_id):
             return _to_day(day)
         activity.parent_id = block.id
     if _save_activity(activity):
-        activity.day_id = day.id
-        db.session.add(activity)
+        day.activities.append(activity)
+        _redraw(day)
         db.session.commit()
     else:
         flash('Pick a drill or give it a title.', 'danger')
@@ -427,8 +455,32 @@ def change_activity(activity_id):
     elif not _save_activity(activity):
         flash('Pick a drill or give it a title.', 'danger')
         return _to_day(day)
+    _redraw(day)
     db.session.commit()
     return _to_day(day)
+
+
+@bp.route('/activities/<int:activity_id>/games', methods=['POST'])
+def change_games(activity_id):
+    """Change a rotation by hand (x_<round>_<pitch>_a and _b), or `again` for
+    a different one."""
+    activity, f = team_row_or_404(TrialActivity, activity_id), request.form
+    day = activity.day
+    if not activity.has_games:
+        abort(404)
+    if f.get('action') == 'again':
+        _redraw(day, again=activity)
+    else:
+        teams = set(day.groups_in(activity.split))
+
+        def game(number, pitch):
+            pair = [_int(f.get(f'x_{number}_{pitch}_{side}'), 1, 999) for side in 'ab']
+            return pair if set(pair) <= teams and pair[0] != pair[1] else None
+        activity.fixtures = {**(activity.fixtures or {}), 'by_hand': True, 'games': [
+            [game(n, p) for p in range(1, activity.pitches + 1)] for n in range(1, activity.rounds + 1)]}
+        flash('Games saved.', 'success')
+    db.session.commit()
+    return _to_day(day, f'item-{activity.id}')
 
 
 @bp.route('/days/<int:day_id>/copy-plan', methods=['POST'])
@@ -443,8 +495,9 @@ def copy_plan(day_id):
             team_organization_id=day.team_organization_id, position=start + n, kind=a.kind, title=a.title,
             minutes=a.minutes, swap_minutes=a.swap_minutes, split=a.split, saved_drill_id=a.saved_drill_id,
             look_for=a.look_for, result_unit=a.result_unit, lower_is_better=a.lower_is_better,
-            parent=copies.get(a.parent_id))
+            pitches=a.pitches, rounds=a.rounds, filmed=a.filmed, parent=copies.get(a.parent_id))
         day.activities.append(copies[a.id])
+    _redraw(day)
     db.session.commit()
     flash(f'Copied the run sheet from {source.label}.', 'success')
     return _to_day(day)
@@ -499,7 +552,7 @@ def _to_groups(day, tab):
 def _counts(day, split):
     """How many groups the form asks for: (count, MMP count), or None."""
     low = 0 if split == 'matchup' else 1
-    count, mmp = _int(request.form.get('count'), low, MAX_GROUPS), 0
+    count, mmp = _int(request.form.get('count'), low, MAX_MINIS if split == 'minis' else MAX_GROUPS), 0
     if split == 'matchup':
         mmp = _int(request.form.get('mmp_count'), 0, MAX_GROUPS)
     return None if count is None or mmp is None else (count, mmp)
@@ -519,16 +572,23 @@ def groups(day_id):
                                SPLITS=SPLITS, BASE=SPLIT_BASE, people=day_people(day), assessors=assessors,
                                assigned=assigned, who=who_on(day, assessors),
                                stays={(key, b.id): s.id for key in assessors for b in day.items if b.is_block
-                                      if (s := stays_at(assigned, key, b))})
+                                      if (s := stays_at(assigned, key, b))},
+                               pitches={(key, a.id): p for key in assessors for a in day.items if a.has_games
+                                        if (p := pitch_for(assigned, key, a))})
     split = _split()
-    counts = _counts(day, split)
-    if counts is None:
-        flash(f'Choose up to {MAX_GROUPS} groups.', 'danger')
+    size = _int(request.form.get('size'), 2, 15) if split == 'minis' else None
+    counts = None if split == 'minis' else _counts(day, split)
+    if counts is None and size is None:
+        flash('Choose from 2 to 15 players a team.' if split == 'minis' else f'Choose up to {MAX_GROUPS} groups.', 'danger')
     else:
-        split_groups(day, split, *counts)
+        if size:
+            deal_minis(day, size, bool(request.form.get('apart')))
+        else:
+            split_groups(day, split, *counts)
+        _redraw(day)
         db.session.commit()
         left = sum(1 for s in day_people(day) if not s.group_in(split))
-        if split == 'matchup' and left:
+        if left and (split == 'matchup' or request.form.get('apart')):
             flash(f"{left} not placed, because we don't know who they match up with or there's no group for them. "
                   'Put them in one below.', 'warning')
     return _to_groups(day, split)
@@ -540,7 +600,7 @@ def save_groups(day_id):
     day, f, split = team_row_or_404(TrialDay, day_id), request.form, _split()
     counts = _counts(day, split)
     if counts is None:
-        flash(f'Choose up to {MAX_GROUPS} groups.', 'danger')
+        flash(f'Choose up to {MAX_MINIS if split == "minis" else MAX_GROUPS} groups.', 'danger')
         return _to_groups(day, split)
     for signup in day.signups:  # out of the way, so the numbers left are the ones asked for
         if f'g_{signup.id}' in f:
@@ -565,7 +625,7 @@ def save_groups(day_id):
             if name and name != day.group_name(n) and not re.fullmatch(r'[FM]MP( \d+)?', name):
                 names = {**names, str(n): name}
     day.group_names = names or None
-    drop_lost_groups(day)
+    _redraw(day)
     db.session.commit()
     flash('Saved.', 'success')
     return _to_groups(day, split)
@@ -577,10 +637,11 @@ def combine_groups(day_id):
     day, split = team_row_or_404(TrialDay, day_id), _split()
     teams = {g: _int(request.form.get(f't_{g}'), 1, MAX_GROUPS) for g in day.groups_in(split)}
     teams = {g: t for g, t in teams.items() if t}
-    if split == 'teams' or not teams:
+    if split in ('teams', 'minis') or not teams:
         flash('Choose a team for at least one group.', 'danger')
     else:
         combine_into_teams(day, split, teams)
+        _redraw(day)
         db.session.commit()
         flash('Teams made. Move anyone by hand below.', 'success')
     return _to_groups(day, 'teams')
@@ -589,8 +650,8 @@ def combine_groups(day_id):
 @bp.route('/days/<int:day_id>/assessors', methods=['POST'])
 def save_assessors(day_id):
     """Who each assessor goes round with, and any item where that changes:
-    blank (their own group), a group, 0 everyone, -1 not watching, or
-    s<station id> to stay at one station of a block."""
+    blank (their own group), a group, 0 everyone, -1 not watching,
+    s<station id> to stay at one station of a block, or p<n> at a pitch."""
     day, f = team_row_or_404(TrialDay, day_id), request.form
     assessors, wanted = assessors_for(day.trial), []
     for key in assessors:
@@ -602,7 +663,10 @@ def save_assessors(day_id):
             choice = f.get(f'w_{key}_{item.id}') or ''
             station = next((s for s in item.stations if choice == f's{s.id}'), None)
             group = _int(choice, -1, 999)
-            if station:
+            pitch = _int(choice[1:], 1, item.pitches) if choice[:1] == 'p' and item.has_games else None
+            if pitch:
+                wanted.append((key, item.id, TrialAssignment.PITCH + pitch))
+            elif station:
                 wanted.append((key, station.id, 0))
             elif group in (-1, 0, *day.groups_in(item.split)):
                 wanted.append((key, item.id, group))
@@ -657,7 +721,7 @@ def scan(scan_id):
     sheet = scan.activity
     if sheet and sheet.is_block:  # a round of the stations: start at the first
         sheet = next(iter(sheet.stations), None)
-    context['start'] = {'panel': f'note-{sheet.id}' if sheet else 'score', 'group': scan.group}
+    context['start'] = {'panel': f'note-{sheet.id}' if sheet else 'score', 'group': scan.groups_text}
     return render_template('trials/assess.html', title='Type up a sheet', trial=day.trial, guest=None, scan=scan,
                            back=url_for('trials.scans', day_id=day.id),
                            save_url=url_for('trials.scan_save', scan_id=scan.id), **context)

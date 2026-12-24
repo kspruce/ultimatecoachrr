@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from app import db
 from app.models.team_settings import TeamSettings
 from app.models.trial import (
-    FMP_BASE, MMP_BASE, SPLIT_BASE, TrialAssignment, TrialDrillNote, TrialNote, TrialResult, TrialScore,
+    FMP_BASE, MAX_MINIS, MMP_BASE, SPLIT_BASE, TrialAssignment, TrialDrillNote, TrialNote, TrialResult, TrialScore,
 )
 
 STARTER_CRITERIA = [
@@ -89,8 +89,33 @@ def set_count(day, split, count, mmp_count=0):
         day.fmp_groups, day.mmp_groups = count, mmp_count
     elif split == 'teams':
         day.team_count = count
+    elif split == 'minis':
+        day.mini_count = count
     else:
         day.group_count = count
+
+
+def deal_minis(day, size, apart):
+    """Mini teams of about `size` (any left over join a team, so some have one
+    more). `apart`: FMPs and MMPs in teams of their own."""
+    people = [s for s in day.signups if s.attended] or day.coming
+    for signup in day.signups:
+        signup.mini_team = None
+    names = {n: name for n, name in (day.group_names or {}).items() if int(n) < SPLIT_BASE['minis']}
+    lots = [('', people)] if not apart else [
+        (word, [s for s in people if s.trialist.matchup == key]) for key, word in (('female', 'FMP'), ('male', 'MMP'))]
+    last = SPLIT_BASE['minis']
+    for word, lot in lots:
+        count = min(max(1, len(lot) // size), MAX_MINIS // len(lots)) if lot else 0
+        numbers = range(last + 1, last + count + 1)
+        if count:
+            _deal(day, 'minis', lot, numbers)
+        if word:
+            names.update({str(n): f'{word} mini {i}' for i, n in enumerate(numbers, start=1)})
+        last += count
+    day.mini_count = last - SPLIT_BASE['minis']
+    day.group_names = names or None
+    drop_lost_groups(day)
 
 
 def combine_into_teams(day, split, teams):
@@ -103,10 +128,12 @@ def combine_into_teams(day, split, teams):
 
 
 def drop_lost_groups(day):
-    """Nobody can watch a group that's gone."""
+    """Nobody can watch a group, or a pitch, that's gone."""
     keep = {*day.groups, *SPLIT_BASE.values(), TrialAssignment.NOBODY}
+    pitches = {a.id: a.pitches for a in day.activities if a.has_games}
     for row in list(day.assignments):
-        if row.group not in keep:
+        pitch = row.group - TrialAssignment.PITCH
+        if pitch > pitches.get(row.activity_id, 0) if pitch > 0 else row.group not in keep:
             day.assignments.remove(row)
 
 
