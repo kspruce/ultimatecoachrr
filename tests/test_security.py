@@ -246,3 +246,13 @@ def test_game_video_links_must_be_web_links(season):
     assert Game.query.filter_by(opponent='Bulk').one().youtube_link is None
     assert Game.query.filter_by(opponent='Bulk ok').one().youtube_link == 'https://youtu.be/abc12345678'
     assert not Game.query.filter(Game.youtube_link.like('javascript%')).count()
+
+
+def test_pillow_imagemath_is_not_used():
+    """CI skips a Pillow alert (CVE-2026-137940) because only ImageMath is
+    affected. If this fails, update Pillow to a fixed version first."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    files = [*root.glob('*.py'), *(root / 'app').rglob('*.py')]
+    assert len(files) > 50
+    assert [str(f) for f in files if 'ImageMath' in f.read_text(encoding='utf-8')] == []
