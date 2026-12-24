@@ -17,7 +17,6 @@ from app.models.tournament_rsvp import TournamentRSVP
 from app.models.user import User
 from app.utils import event_notify
 from app.utils.schedule_parse import parse_schedule
-from app.utils.season import ensure_seasons
 from tests import stats_data
 
 TODAY = date.today()
@@ -39,8 +38,8 @@ def _user(team, username, role, player=None):
 @pytest.fixture
 def club(app):
     team = stats_data.build_team()
-    players = stats_data.build_players(team, 6)
-    ensure_seasons(team.id)
+    stats_data.build_season(team)
+    players = stats_data.build_players(team, 6)  # onto its roster
     coach = _user(team, 'coach', 'coach')
     users = [_user(team, f'p{i}', 'player', p) for i, p in enumerate(players[:4])]
     tournament = Tournament(name='Nationals', start_date=TODAY + timedelta(days=20),

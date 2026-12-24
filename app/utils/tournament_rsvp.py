@@ -13,10 +13,11 @@ from app import db
 from app.models.game import Game
 from app.models.game_player import GamePlayer
 from app.models.player import Player
-from app.models.season import SeasonRoster
+from app.models.season import Season, SeasonRoster
 from app.models.session import SessionPlan
 from app.models.tournament import Tournament
 from app.models.tournament_rsvp import TournamentRSVP
+from app.utils.season import roster_season
 
 STATUSES = tuple(value for value, _ in TournamentRSVP.STATUSES)
 SELECTIONS = tuple(value for value, _ in TournamentRSVP.SELECTIONS)
@@ -75,11 +76,12 @@ def set_rsvp(kind, event_id, team_id, player, status, notes=None):
 def eligible_players(tournament):
     """Players the tournament is for: its season's roster (just its squad,
     if it has one), without those who've left. A season with no roster yet
-    falls back to the club's active players."""
+    uses the current season's (roster_season)."""
     team_id = tournament.team_organization_id
     if tournament.season_id:
+        season = roster_season(db.session.get(Season, tournament.season_id))
         query = (Player.query.join(SeasonRoster, SeasonRoster.player_id == Player.id)
-                 .filter(SeasonRoster.season_id == tournament.season_id,
+                 .filter(SeasonRoster.season_id == season.id,
                          SeasonRoster.status != 'left',
                          Player.team_organization_id == team_id))
         if tournament.squad_id:
@@ -178,7 +180,8 @@ def player_selection(tournament, rsvp):
 def default_game_players(game):
     """Who a new game starts with: a tournament's picked players (or, if
     nobody is picked yet, those attending); otherwise the squad's roster for
-    the season, or the club's active players."""
+    the season (the current season's until it has one), or the club's active
+    players."""
     team_id = game.team_organization_id
     if game.tournament_id:
         tournament = db.session.get(Tournament, game.tournament_id)
@@ -191,8 +194,9 @@ def default_game_players(game):
                 return attending
             return [p.id for p in eligible_players(tournament)]
     if game.season_id:
+        season = roster_season(db.session.get(Season, game.season_id))
         query = (db.session.query(SeasonRoster.player_id)
-                 .filter(SeasonRoster.season_id == game.season_id, SeasonRoster.status != 'left'))
+                 .filter(SeasonRoster.season_id == season.id, SeasonRoster.status != 'left'))
         if game.squad_id:
             query = query.filter(SeasonRoster.squad_id == game.squad_id)
         ids = [pid for (pid,) in query]
