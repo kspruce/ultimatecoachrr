@@ -4,10 +4,10 @@
 <div class="uc-page-header"><div><h1>Trialists</h1><p>{{ trial.trialists|length }} registered. None of them are added to your roster.</p></div></div>
 {% if trial.trialists %}
 <div class="hb-card tr-scroll mb-3"><table class="table tr-table mb-0">
-  <thead><tr><th>Name</th><th>Bib</th><th>Match-up</th><th>Position</th>{% for d in trial.days %}<th>{{ d.label }}</th>{% endfor %}<th>Code</th></tr></thead>
+  <thead><tr><th>Name</th><th>Shirt</th><th>Match-up</th><th>Position</th>{% for d in trial.days %}<th>{{ d.label }}</th>{% endfor %}<th>Code</th></tr></thead>
   <tbody>{% for t in trial.trialists %}<tr>
     <td><a href="{{ url_for('trials.person', trialist_id=t.id) }}">{{ t.name }}</a>{% if t.in_club %} <span class="tr-pill">In the club</span>{% endif %}<br><span class="hb-muted small">{{ t.email or '' }}</span></td>
-    <td>{{ t.bib or '' }}</td><td>{{ t.matchup_short }}</td><td>{{ t.position_label }}</td>
+    <td>{{ t.shirt_shown }}</td><td>{{ t.matchup_short }}</td><td>{{ t.position_label }}</td>
     {% for d in trial.days %}{% set s = t.signup_for(d.id) %}<td>{% if s %}{% if s.attended %}<span class="tr-ok"><i class="bi bi-check-lg"></i> Came</span>{% else %}{{ s.status_label }}{% endif %}{% endif %}</td>{% endfor %}
     <td class="text-nowrap small">{{ t.code_shown }}</td></tr>{% endfor %}</tbody></table></div>
 {% endif %}

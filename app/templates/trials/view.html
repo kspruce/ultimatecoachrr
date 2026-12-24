@@ -7,7 +7,7 @@
     <div class="tr-head"><h2>Dates</h2><a class="btn btn-sm btn-outline-primary" href="{{ url_for('trials.new_day', trial_id=trial.id) }}"><i class="bi bi-plus-lg"></i> Add a date</a></div>
     {% for d in trial.days %}
     <a class="tr-dayrow" href="{{ url_for('trials.day', day_id=d.id) }}">
-      <span>{{ m.when(d) }}<br><span class="hb-muted small">{% if d.invite_only %}<i class="bi bi-lock-fill"></i> Invite only · {% endif %}{{ d.activities|length }} on the run sheet</span></span>
+      <span>{{ m.when(d) }}<br><span class="hb-muted small">{% if d.invite_only %}<i class="bi bi-lock-fill"></i> Invite only · {% endif %}{{ d.items|length }} on the run sheet</span></span>
       <span class="tr-count"><b>{{ d.coming|length }}</b> coming{% if d.invite_only %}<br><span class="hb-muted small">{{ d.signups|selectattr('status', 'equalto', 'invited')|list|length }} yet to answer</span>{% endif %}</span>
     </a>
     {% else %}<p class="hb-muted mb-0">Add at least one date before you open registration.</p>{% endfor %}

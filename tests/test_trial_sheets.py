@@ -25,7 +25,6 @@ def day(club):  # noqa: F811
                                 data={'kind': kind, 'title': title, 'minutes': '20', 'result_unit': unit})
     club['c']['coach'].post(f"/trials/{club['trial']}/people/add", data={
         'people': '\n'.join(f'Player {n}, p{n}@example.com, 07700 90000{n}' for n in range(1, 7)), 'days': [day_id]})
-    club['c']['coach'].post(f'/trials/days/{day_id}/bibs')
     guest_id, code = assessor(club)
     signups = {s.trialist.name: s.id for s in TrialSignup.query.filter_by(day_id=day_id)}
     acts = {a.title: a.id for a in TrialActivity.query.filter_by(day_id=day_id)}
@@ -34,10 +33,12 @@ def day(club):  # noqa: F811
 
 
 def group_up(club, day, **watch):  # noqa: F811
-    data = {'group_count': '2', 'name_1': 'Red', 'name_2': 'Group 2', **watch}
+    data = {'split': 'groups', 'count': '2', 'name_1': 'Red', 'name_2': 'Group 2'}
     for n, signup in enumerate(day['signups'].values()):
         data[f'g_{signup}'] = str(n // 3 + 1)
     club['c']['captain'].post(f"/trials/days/{day['id']}/groups/save", data=data)
+    club['c']['captain'].post(f"/trials/days/{day['id']}/groups/save", data=data)  # named once they exist
+    club['c']['captain'].post(f"/trials/days/{day['id']}/assessors", data=watch)
 
 
 def photo(size=(3000, 1500), kind='JPEG'):
@@ -52,13 +53,13 @@ def photo(size=(3000, 1500), kind='JPEG'):
 
 def test_groups_by_hand_and_who_watches_whom(app, club, day):  # noqa: F811
     sprint = day['acts']['Sprint']
-    group_up(club, day, **{f"w_{day['guest']}_all": '1', f"w_{day['guest']}_{sprint}": '-1',
-                           f"w_{day['coach']}_{sprint}": '0', 'w_a999_all': '1'})
+    group_up(club, day, **{f"w_{day['guest']}_groups": '1', f"w_{day['guest']}_{sprint}": '-1',
+                           f"w_{day['coach']}_{sprint}": '0', 'w_a999_groups': '1'})
     row = db.session.get(TrialDay, day['id'])
     assert row.group_name(1) == 'Red' and row.group_name(2) == 'Group 2' and row.group_names == {'1': 'Red'}
     assert {(a.author_key, a.activity_id, a.group) for a in row.assignments} == {
         (day['guest'], None, 1), (day['guest'], sprint, -1), (day['coach'], sprint, 0)}
-    page = html(club['c']['captain'].get(f"/trials/days/{day['id']}/groups"))
+    page = html(club['c']['captain'].get(f"/trials/days/{day['id']}/groups?tab=assessors"))
     assert 'Guest Gail' in page and 'tr-coach' in page and 'tr-player' not in page
 
     # The guest is told, and their page opens on that group
@@ -67,7 +68,7 @@ def test_groups_by_hand_and_who_watches_whom(app, club, day):  # noqa: F811
     assert 'data-view="score" data-group="1"' in mine
 
     # Fewer groups: nobody is left in, or watching, one that's gone
-    group_up(club, day, **{f"w_{day['guest']}_all": '2'})
+    group_up(club, day, **{f"w_{day['guest']}_groups": '2'})
     club['c']['captain'].post(f"/trials/days/{day['id']}/groups", data={'count': '1'})
     assert TrialAssignment.query.count() == 0
     assert {s.group for s in TrialSignup.query.filter_by(day_id=day['id'])} == {1}
@@ -85,7 +86,7 @@ def test_printed_sheets(app, club, day):  # noqa: F811
     # Nobody assigned yet: a sheet each for the drill and the test, for everyone, and one overall
     assert len(pages(html(club['c']['coach'].get(url)))) == 4
 
-    group_up(club, day, **{f"w_{day['guest']}_all": '1'})
+    group_up(club, day, **{f"w_{day['guest']}_groups": '1'})
     text = html(club['c']['coach'].get(url))
     drills = pages(html(club['c']['coach'].get(url + '?part=drills')))
     gail, spare = drills[0], drills[1]
@@ -99,10 +100,10 @@ def test_printed_sheets(app, club, day):  # noqa: F811
         assert private not in text
 
     # Timing everyone's sprint doesn't mean scoring everyone overall
-    group_up(club, day, **{f"w_{day['guest']}_all": '1', f"w_{day['guest']}_{day['acts']['Sprint']}": '0'})
+    group_up(club, day, **{f"w_{day['guest']}_groups": '1', f"w_{day['guest']}_{day['acts']['Sprint']}": '0'})
     overall, = pages(html(club['c']['coach'].get(url + '?part=overall')))
     assert 'Player 1' in overall and 'Player 4' not in overall
-    group_up(club, day, **{f"w_{day['guest']}_all": '1'})
+    group_up(club, day, **{f"w_{day['guest']}_groups": '1'})
 
     # A guest gets only their own, with no codes to scan
     own = html(club['anon'].get(f"/trials/assess/{day['code']}/days/{day['id']}/print?for={day['coach']}"))
@@ -256,7 +257,7 @@ def test_pasting_last_years_sheet(app, club):  # noqa: F811
 
 
 def test_deleting_the_trial_takes_everything_with_it(app, club, day):  # noqa: F811
-    group_up(club, day, **{f"w_{day['guest']}_all": '1'})
+    group_up(club, day, **{f"w_{day['guest']}_groups": '1'})
     cap, act = club['c']['captain'], day['acts']['Break mark']
     cap.post(f"/trials/days/{day['id']}/sheets", data={'assessor': day['guest'], 'activity': act,
                                                        'photos': (photo((40, 30)), 'a.jpg')})

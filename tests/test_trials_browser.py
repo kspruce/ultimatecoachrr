@@ -20,7 +20,7 @@ def test_guest_assessor_scores_on_a_phone_without_signal(app, team, live_server,
     trial.criteria += [TrialCriterion(name=n, position=i, **own) for i, n in enumerate(('Throwing', 'Defence'))]
     trial.assessors.append(TrialAssessor(name='Gail', **own))
     for n, name in enumerate(('Sam', 'Kit'), start=1):
-        t = Trialist(name=name, bib=n, **own)
+        t = Trialist(name=name, shirt=n, **own)
         t.signups.append(TrialSignup(day=day, attended=True, **own))
         trial.trialists.append(t)
     db.session.add(trial)
@@ -72,7 +72,7 @@ def test_photo_a_sheet_then_type_it_up(app, team, live_server, browser, tmp_path
     day.activities.append(TrialActivity(title='Break mark', kind='drill', **own))
     trial.assessors.append(TrialAssessor(name='Gail', **own))
     for n, name in enumerate(('Sam', 'Kit'), start=1):
-        t = Trialist(name=name, bib=n, **own)
+        t = Trialist(name=name, shirt=n, **own)
         t.signups.append(TrialSignup(day=day, attended=True, group=n, **own))
         trial.trialists.append(t)
     db.session.add(trial)

@@ -15,6 +15,7 @@ MAX_PEOPLE = 500
 _PHONE = re.compile(r'\+?[\d ()-]{6,}')
 # (field, a pattern its heading contains), first match wins
 _COLUMNS = [
+    ('shirt', r'(shirt|jersey|kit|squad|playing|bib)\b.*(number|\bno\b|#)|^bib$'),
     ('emergency_contact', r'emergency'), ('matchup', r'match'), ('email', r'e-?mail'), ('phone', r'phone|mobile'),
     ('needs', r'injur|medical|access need'),
     ('preferred', r'preferred name|nickname'), ('position', r'\bposition'),
@@ -40,6 +41,11 @@ def _position(text):
                 'both' if text.startswith(('hybrid', 'both')) else None)
 
 
+def _shirt(text):
+    found = re.fullmatch(r'#?\s*(\d{1,3})(\.0)?', (text or '').strip())
+    return int(found[1]) if found else None
+
+
 def _by_heading(headings, cells):
     fields = [_field(h) for h in headings]
     person, extra = {}, []
@@ -59,7 +65,7 @@ def _by_heading(headings, cells):
             'phone': one_line(person.get('phone'), 40) or None, 'matchup': _matchup(person.get('matchup', '')),
             'position': _position(person.get('position', '')), 'needs': person.get('needs', '')[:3000] or None,
             'emergency_contact': one_line(person.get('emergency_contact'), 200) or None,
-            'experience': '\n'.join(extra)[:3000] or None}
+            'shirt': _shirt(person.get('shirt')), 'experience': '\n'.join(extra)[:3000] or None}
 
 
 def _is_headings(row):
