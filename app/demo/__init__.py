@@ -142,6 +142,7 @@ def build(app, today=None, record_games=True):
         _fitness(team_id, owner_id, players, today)
         db.session.commit()
     tournaments = _tournaments(team_id, players, today)
+    _season(team_id, today)
     if record_games:
         _record_games(app, team_id, owner_id, players, tournaments, today)
     _scouting_and_feedback(team_id, owner_id, players, tournaments, today)
@@ -427,6 +428,27 @@ def _tournaments(team_id, players, today):
         made.append(t)
     db.session.commit()
     return made
+
+
+def _season(team_id, today):
+    """One season holding everything. Near new year a calendar-year season
+    would put half the demo in another one (no results in January, nobody on
+    the next tournament's roster in December), so it runs July to June then."""
+    from app.models.season import Season
+    from app.utils.season import assign_unseasoned, fill_rosters_from_games, sync_active_flags
+
+    first, last = today - timedelta(days=60), today + timedelta(days=60)
+    if first.year == last.year:
+        start, end = Season.default_dates(today.year)
+    else:
+        start, end = date(first.year, 7, 1), date(last.year, 6, 30)
+    db.session.add(Season(team_organization_id=team_id, year=start.year, start_date=start, end_date=end,
+                          is_current=True))
+    db.session.flush()
+    assign_unseasoned(team_id)
+    fill_rosters_from_games(team_id)
+    sync_active_flags(team_id)
+    db.session.commit()
 
 
 FIELD_LENGTH, FIELD_WIDTH = 100.0, 37.0

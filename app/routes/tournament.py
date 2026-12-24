@@ -54,6 +54,8 @@ def index():
 
     # Get tournaments and sort by start date (most recent first)
     tournaments = query.order_by(Tournament.start_date.desc()).all()
+    # Say how many the season (and squad) leaves out, so none seem to be missing
+    hidden = Tournament.query.filter_by(team_organization_id=team_id).count() - len(tournaments)
 
     my_rsvps = {}
     if current_user.player:
@@ -64,6 +66,7 @@ def index():
                          form=form,
                          delete_form=delete_form,
                          my_rsvps=my_rsvps,
+                         hidden=hidden,
                          today=date.today())
 
 def _season_choices(form):
@@ -139,8 +142,9 @@ def _hub_context(tournament):
             from app.utils import selection
             ctx['show_rating'] = settings.stats_enabled is not False
             try:
+                ctx['numbers_season'] = season = selection.numbers_season(tournament)
                 ctx['numbers'] = selection.numbers(tournament, [r['player'] for r in rows],
-                                                   with_ratings=ctx['show_rating'])
+                                                   with_ratings=ctx['show_rating'], season=season)
             except Exception:
                 # The squad table still has to work if a stats sum goes wrong
                 logger.exception('Could not work out the selection numbers')

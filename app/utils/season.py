@@ -407,12 +407,47 @@ def start_new_season(team_id, year, start_date, end_date, entries, previous=None
             if row.player_id not in keep and row.status != 'left':
                 row.status = 'left'
                 row.left_date = left_date or previous.end_date
+        # A roster planned ahead (copy_roster) can hold people who aren't carrying on
+        for pid, row in existing.items():
+            if pid not in keep and row.status != 'left':
+                row.status, row.left_date = 'left', season.start_date
     db.session.flush()
     _copy_roster_to_players(season, keep)
     from app.utils.roles import copy_roles
     copy_roles(previous, season, keep)
     set_current(season)
     return season
+
+
+def roster_season(season):
+    """The season whose roster `season`'s events use: its own or, until it
+    has anyone on it, the club's current one. January's games and
+    tournaments are entered (and make their season) before the coach has
+    started the new season and picked who's carrying on."""
+    if season is None or season.roster.filter(SeasonRoster.status != 'left').first() is not None:
+        return season
+    return Season.query.filter_by(team_organization_id=season.team_organization_id,
+                                  is_current=True).first() or season
+
+
+def copy_roster(season):
+    """Give a season with no roster a copy of the current season's (squads,
+    shirts, positions and roles; not those who've left). Does nothing if it
+    has one. Returns how many players were copied; the caller commits."""
+    current = Season.query.filter_by(team_organization_id=season.team_organization_id, is_current=True).first()
+    if current is None or current.id == season.id or season.roster.first() is not None:
+        return 0
+    copied = set()
+    for row in current.roster.filter(SeasonRoster.status != 'left'):
+        db.session.add(SeasonRoster(team_organization_id=season.team_organization_id, season_id=season.id,
+                                    player_id=row.player_id, squad_id=row.squad_id,
+                                    jersey_number=row.jersey_number, position=row.position,
+                                    status=row.status, joined_date=season.start_date))
+        copied.add(row.player_id)
+    db.session.flush()
+    from app.utils.roles import copy_roles
+    copy_roles(current, season, copied)
+    return len(copied)
 
 
 def _copy_roster_to_players(season, player_ids):
@@ -477,12 +512,22 @@ def remember_view(team_id, season=None, squad=None):
         flask_session['view_squad'] = {**(flask_session.get('view_squad') or {}), str(team_id): str(squad)}
 
 
-def scope_games(query, team_id=None):
+def _in_season(model, season, ahead):
+    if ahead and season.is_current:
+        return db.or_(model.season_id == season.id, model.date > season.end_date)
+    return model.season_id == season.id
+
+
+def scope_games(query, team_id=None, ahead=False):
+    """Only the season (and squad) being viewed. `ahead` is for pages about
+    what's on next: the current season then also takes in anything dated
+    after it ends, so January isn't missing in December (or in January,
+    until the coach starts the new season)."""
     from app.models.game import Game
 
     season, squad = viewing_season(team_id), viewing_squad(team_id)
     if season is not None:
-        query = query.filter(Game.season_id == season.id)
+        query = query.filter(_in_season(Game, season, ahead))
     if squad is not None:
         query = query.filter(Game.squad_id == squad.id)
     return query
@@ -499,12 +544,13 @@ def scope_tournaments(query, team_id=None):
     return query
 
 
-def scope_sessions(query, team_id=None):
+def scope_sessions(query, team_id=None, ahead=False):
+    """Only the season being viewed (`ahead`: see scope_games)."""
     from app.models.session import SessionPlan
 
     season = viewing_season(team_id)
     if season is not None:
-        query = query.filter(SessionPlan.season_id == season.id)
+        query = query.filter(_in_season(SessionPlan, season, ahead))
     return query
 
 

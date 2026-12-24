@@ -2,7 +2,7 @@
 "Try the demo" button that signs anyone in as its coach, every page of it
 opens, and nothing the demo login does is saved."""
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -21,8 +21,14 @@ SKIP = re.compile(r'pdf|discord|youtube|/auth/logout|download|/export', re.I)
 
 @pytest.fixture
 def demo(app):
-    team = build(app, today=date(2026, 11, 2))
-    return team.id
+    # Built today: the pages work out what's next from the real date, so a
+    # demo built on a fixed day runs out of upcoming games
+    return build(app).id
+
+
+def _next_game_card(opponent):
+    """The home page's lead card (the name alone is also in past results)."""
+    return f'<span class="vs">VS</span>{opponent}'
 
 
 class _Client:
@@ -74,6 +80,24 @@ def test_demo_team_has_a_season_of_everything(app, demo):
 
 
 
+@pytest.mark.parametrize('today', [date(2026, 7, 1), date(2026, 11, 2), date(2026, 12, 23), date(2026, 12, 31),
+                                   date(2027, 1, 1), date(2027, 1, 5), date(2027, 2, 20)])
+def test_demo_built_near_new_year_is_still_one_season(app, today):
+    from app.models.season import Season
+    from app.models.tournament import Tournament
+    from app.utils.season import ensure_seasons
+    from app.utils.tournament_rsvp import eligible_players
+    team = build(app, today=today, record_games=False)
+    ensure_seasons(team.id)  # what the first visit does
+    season = Season.query.filter_by(team_organization_id=team.id).one()
+    assert season.is_current and season.contains(today) and season.roster.count() == 18
+    for model, count in ((Tournament, 3), (SessionPlan, 10), (Game, 3)):
+        rows = model.query.filter_by(team_organization_id=team.id).all()
+        assert len(rows) == count and {r.season_id for r in rows} == {season.id}
+    upcoming = Tournament.query.filter_by(team_organization_id=team.id, name='Summer Cup').one()
+    assert len(eligible_players(upcoming)) == 18
+
+
 def test_demo_clips_have_players_and_coaches_talking(app, demo):
     from app.models.annotation import ClipAnnotation
     from app.models.clip import Clip
@@ -95,7 +119,7 @@ def test_try_the_demo_signs_in_as_the_coach_and_every_page_opens(app, demo):
     client = _demo_client(app)
     home = client.get('/').get_data(as_text=True)
     assert 'Riverside Kites' in home and 'nothing you change is saved' in home
-    assert 'Harbour Hawks' in home  # the next game
+    assert _next_game_card('Harbour Hawks') in home
 
     play = Play.query.filter_by(team_organization_id=demo).first()
     detail = client.get(f'/playbook/plays/{play.id}')
@@ -115,6 +139,28 @@ def test_try_the_demo_signs_in_as_the_coach_and_every_page_opens(app, demo):
         if response.status_code >= 500:
             failures.append(f'{response.status_code} {url}')
     assert not failures, '\n'.join(failures)
+
+
+@pytest.mark.parametrize('today', [date(2026, 12, 23), date(2027, 1, 3)])
+def test_home_shows_the_next_game_around_new_year(app, monkeypatch, today):
+    # The demo's one season runs across new year, so its next game is in it.
+    # (tests/test_new_year.py has the card for a game in the next season.)
+    class FakeDate(date):
+        @classmethod
+        def today(cls):
+            return today
+
+    monkeypatch.setattr('app.utils.dashboard.date', FakeDate)
+    monkeypatch.setattr('app.utils.season.date', FakeDate)
+    team = build(app, today=today)
+    game = Game.query.filter_by(team_organization_id=team.id, date=today + timedelta(days=24),
+                                opponent='Harbour Hawks').one()
+    assert game.date.year == 2027
+    home = _demo_client(app).get('/').get_data(as_text=True)
+    assert _next_game_card('Harbour Hawks') in home
+    assert 'In 24 days' in home
+    db.session.expire_all()
+    assert game.season.is_current
 
 
 def test_the_demo_login_cannot_change_anything(app, demo):

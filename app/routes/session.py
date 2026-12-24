@@ -110,7 +110,7 @@ def index():
     if season:
         query = query.filter(SessionPlan.season == season)
     else:
-        query = scope_sessions(query)  # the club season being viewed
+        query = scope_sessions(query, ahead=True)  # the club season being viewed, and what's on after it
     if phase.isdigit():
         query = query.filter(SessionPlan.phase_number == int(phase))
     if block:
@@ -196,7 +196,7 @@ def _coach_todo(team_id, today):
     recent = scope_sessions(SessionPlan.query.filter(
         SessionPlan.team_organization_id == team_id,
         SessionPlan.date >= today - timedelta(days=14),
-        SessionPlan.date <= today + timedelta(days=14))).all()
+        SessionPlan.date <= today + timedelta(days=14)), ahead=True).all()
     components, _, register_rows = sl.counts_for(recent)
     todo = {'plan': 0, 'draft': 0, 'register': 0}
     for s in recent:

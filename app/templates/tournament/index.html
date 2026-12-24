@@ -37,6 +37,14 @@
         </div>
     </div>
 
+    {% if hidden %}
+    <p class="text-muted small mb-3" id="tournaments-scope">
+        <i class="bi bi-funnel"></i>
+        {{ hidden }} more tournament{{ 's' if hidden != 1 }} {{ 'is' if hidden == 1 else 'are' }} in other {% if viewing_season and viewing_squad %}seasons or squads{% elif viewing_squad %}squads{% else %}seasons{% endif %}:
+        <a href="{{ url_for('tournament.index', season='all', squad='all') }}">show every tournament</a>.
+    </p>
+    {% endif %}
+
     <div class="row">
         <div class="col-12">
             <div class="table-responsive">
@@ -130,9 +138,9 @@
                                             font-size:1.5rem;color:var(--uc-gray-400);margin:0 auto 1rem">
                                   <i class="bi bi-calendar-event"></i>
                                 </div>
-                                <p style="font-weight:600;color:var(--uc-gray-800);margin-bottom:.3rem">No tournaments yet</p>
+                                <p style="font-weight:600;color:var(--uc-gray-800);margin-bottom:.3rem">{% if hidden %}No tournaments in {% if viewing_season %}the {{ viewing_season.name }} season{% else %}this squad{% endif %} yet{% else %}No tournaments yet{% endif %}</p>
                                 <p style="font-size:.85rem;color:var(--uc-gray-400);margin-bottom:1rem">
-                                  Create your first tournament to group games and track your season record.
+                                  {% if hidden %}The others are under the link above.{% else %}Create your first tournament to group games and track your season record.{% endif %}
                                 </p>
                                 {% if current_user.is_coach %}
                                 <a href="{{ url_for('tournament.add') }}" class="btn btn-primary btn-sm" style="border-radius:8px">

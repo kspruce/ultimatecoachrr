@@ -45,7 +45,7 @@ def club(app):
     """A club with 1s and 2s: four players a squad, a coach, an admin, and
     players Ann (1s) and Bea (2s) with logins."""
     team = stats_data.build_team()
-    season = Season(team_organization_id=team.id, year=TODAY.year, start_date=date(TODAY.year, 1, 1),
+    season = Season(team_organization_id=team.id, year=TODAY.year, start_date=TODAY - timedelta(days=210),
                     end_date=date(TODAY.year + 1, 12, 31), is_current=True)
     firsts, seconds = Squad(team_organization_id=team.id, name='1s'), \
         Squad(team_organization_id=team.id, name='2s', sort_order=1)
