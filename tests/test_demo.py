@@ -143,7 +143,8 @@ def test_try_the_demo_signs_in_as_the_coach_and_every_page_opens(app, demo):
 
 @pytest.mark.parametrize('today', [date(2026, 12, 23), date(2027, 1, 3)])
 def test_home_shows_the_next_game_around_new_year(app, monkeypatch, today):
-    # In late December the next game is in next year's season, not the current one
+    # The demo's one season runs across new year, so its next game is in it.
+    # (tests/test_new_year.py has the card for a game in the next season.)
     class FakeDate(date):
         @classmethod
         def today(cls):
@@ -158,8 +159,8 @@ def test_home_shows_the_next_game_around_new_year(app, monkeypatch, today):
     home = _demo_client(app).get('/').get_data(as_text=True)
     assert _next_game_card('Harbour Hawks') in home
     assert 'In 24 days' in home
-    db.session.expire_all()  # the first visit made the seasons
-    assert game.season.is_current == (today.year == 2027)
+    db.session.expire_all()
+    assert game.season.is_current
 
 
 def test_the_demo_login_cannot_change_anything(app, demo):

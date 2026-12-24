@@ -117,6 +117,7 @@ def test_whats_on_next_is_shown_across_new_year(club):
     assert Game.query.one().season_id == club['new']
 
     home = _page(club, '/')
+    assert '<span class="vs">VS</span>Chevron' in home  # the next-game card
     assert 'vs Chevron' in home and 'Open Cup' in home and 'First one back' in home
     assert 'Chevron' in _page(club, '/gameday/')
     # In the list itself, not only the "next five" beside it
