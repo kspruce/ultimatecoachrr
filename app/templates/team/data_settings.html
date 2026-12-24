@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/team__data_settings.css') }}?v=1">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/team__data_settings.css') }}?v=2">
 {% endblock %}
 
 {% block content %}
@@ -19,7 +19,16 @@
     </div>
 
     <div class="ds-card">
-      <h3>Download your team's data</h3>
+      <h3>Spreadsheets, in case something goes wrong</h3>
+      <p>Working Excel files for everything on the site, so you can carry on if it's down: rosters, attendance, trials, stats and more. They open in Google Sheets too. Have a fresh copy before each session, trial or tournament.</p>
+      <p>Changes you make in them don't come back to the site by themselves. They hold contact details and private notes, so keep them safe.</p>
+      <a href="{{ url_for('team.backup_spreadsheets') }}" class="btn btn-primary"><i class="bi bi-file-earmark-spreadsheet"></i> Download all spreadsheets</a>
+      <details class="mt-3"><summary>Or just one</summary>
+        <ul class="ds-books">{% for key, name, about, _ in books %}<li><a href="{{ url_for('team.backup_spreadsheets', key=key) }}">{{ name[3:] }}</a><span>{{ about }}</span></li>{% endfor %}</ul></details>
+    </div>
+
+    <div class="ds-card">
+      <h3>Download your team's raw data</h3>
       <p>A zip with every table your team uses, as spreadsheet files (CSV) and as JSON. Passwords and live invite links are left out.</p>
       <div class="ds-stats">
         {% for key, label in labels if counts.get(key) %}

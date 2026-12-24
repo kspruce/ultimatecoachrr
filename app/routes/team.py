@@ -661,10 +661,11 @@ def data_settings():
     team = _own_team_or_403()
     from app.utils.team_data import team_tables
     counts = {name: len(rows) for name, rows in team_tables(team.id).items()}
+    from app.utils.backup_sheets import BOOKS
     from app.utils.team_data import members_only_here
     only_here = members_only_here(team.id)
     shared = TeamMembership.query.filter_by(team_organization_id=team.id).count() - len(only_here)
-    return render_template('team/data_settings.html', team=team, counts=counts,
+    return render_template('team/data_settings.html', team=team, counts=counts, books=BOOKS,
                            members=len(only_here), shared_members=shared,
                            keeps_own_account=_keeps_account_without(team.id))
 
@@ -680,6 +681,27 @@ def export_team_data():
     current_app.logger.info(f'Team data export: team {team.id} by user {current_user.id}')
     return send_file(io.BytesIO(data), mimetype='application/zip', as_attachment=True,
                      download_name=f'{slugify(team.name)}-data-{datetime.utcnow():%Y-%m-%d}.zip')
+
+
+@bp.route('/settings/data/spreadsheets')
+@bp.route('/settings/data/spreadsheets/<key>')
+@login_required
+def backup_spreadsheets(key=None):
+    """Working spreadsheets to carry on from if the site is down: all of
+    them in a zip, or one."""
+    from slugify import slugify
+    from app.utils.backup_sheets import BOOKS, one_spreadsheet, spreadsheets_zip
+    team = _own_team_or_403()
+    if key and key not in {k for k, _, _, _ in BOOKS}:
+        abort(404)
+    if key:
+        name, data = one_spreadsheet(team, key)
+        kind, end = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx'
+    else:
+        name, data, kind, end = 'spreadsheets', spreadsheets_zip(team), 'application/zip', 'zip'
+    current_app.logger.info(f'Spreadsheets download ({key or "all"}): team {team.id} by user {current_user.id}')
+    return send_file(data, mimetype=kind, as_attachment=True,
+                     download_name=f'{slugify(team.name)}-{slugify(name)}-{datetime.utcnow():%Y-%m-%d}.{end}')
 
 
 @bp.route('/settings/data/delete', methods=['POST'])
