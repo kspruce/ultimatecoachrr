@@ -1,0 +1,61 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block tr_content %}
+<div class="uc-page-header">
+  <div><h1>{% if trialist.shirt_shown %}<span class="tr-bib">{{ trialist.shirt_shown }}</span> {% endif %}{{ trialist.name }}</h1>
+    <p>{{ [trialist.matchup_short, trialist.position_label, 'In the club' if trialist.in_club else '']|select|join(' · ') }}</p></div>
+  <div class="d-flex gap-2">
+    {% if previous %}<a class="btn btn-outline-secondary" href="{{ url_for('trials.person', trialist_id=previous) }}"><i class="bi bi-chevron-left"></i> Previous</a>{% endif %}
+    {% if next %}<a class="btn btn-outline-secondary" href="{{ url_for('trials.person', trialist_id=next) }}">Next <i class="bi bi-chevron-right"></i></a>{% endif %}</div>
+</div>
+{% if trialist.needs %}<div class="hb-card mb-3"><span class="hb-label">Told the coaches</span><div>{{ trialist.needs|nl2br }}</div></div>{% endif %}
+<div class="tr-cols">
+<div class="tr-stack">
+  <section class="hb-card">
+    <div class="tr-head"><h2>Scores</h2><span class="tr-overall">{{ m.stat(row.overall) }}</span></div>
+    {% if authors %}
+    <div class="tr-scroll"><table class="table tr-table mb-0"><thead><tr><th></th>{% for a in authors.values() %}<th>{{ a.name }}</th>{% endfor %}<th>Average</th></tr></thead><tbody>
+      <tr class="hb-muted small"><td>Date</td>{% for key in authors %}<td>{% for d in trial.days if d.id == key[0] %}{{ d.label }}{% endfor %}</td>{% endfor %}<td></td></tr>
+      {% for c in trial.criteria %}<tr><td>{{ c.name }}</td>{% for a in authors.values() %}<td>{{ a.scores.get(c.id, '–') }}</td>{% endfor %}<td><strong>{{ m.stat(row.averages[c.id]) }}</strong></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="hb-muted mb-0">No scores yet.</p>{% endif %}
+    {% if row.results %}<h3 class="h6 mt-3">Tests</h3><ul class="mb-0">{% for a in tests if a.id in row.results %}<li>{{ a.title }} ({{ a.day.label }}): <strong>{{ m.number(row.results[a.id]) }}</strong> {{ a.result_unit }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+  <section class="hb-card"><div class="tr-head"><h2>Notes</h2><span>{{ m.votes(row, {'yes': 'Yes', 'maybe': 'Maybe', 'no': 'No'}) }}</span></div>
+    {% for day, name, entry in written if entry.note or entry.drills %}<div class="tr-note"><span class="hb-muted small">{{ name }}, {{ day.label }}</span><div>{{ m.said(entry, {'yes': 'Yes', 'maybe': 'Maybe', 'no': 'No'}) }}</div></div>
+    {% else %}<p class="hb-muted mb-0">No notes yet.</p>{% endfor %}</section>
+</div>
+<div class="tr-stack">
+  <form method="post" class="hb-card">{{ m.csrf() }}<input type="hidden" name="action" value="decision">
+    <h2>Decision</h2>
+    <div class="row g-2 mb-3"><div class="col-6"><label class="form-label" for="outcome">Decision</label>
+      <select class="form-select" id="outcome" name="outcome"><option value="">Not decided</option>{% for key, label in Trialist.OUTCOMES %}<option value="{{ key }}" {{ 'selected' if trialist.outcome == key }}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label" for="outcome_team">Place on</label>
+      <input class="form-control" id="outcome_team" name="outcome_team" list="teams" maxlength="60" value="{{ trialist.outcome_team or '' }}"><datalist id="teams">{% for t in trial.team_list %}<option value="{{ t }}">{% endfor %}</datalist></div></div>
+    <label class="form-label" for="tier">Tier <span class="hb-muted">(leaders only, 1 is best)</span></label>
+    <select class="form-select mb-3 w-auto" id="tier" name="tier"><option value="">None</option>{% for n in Trialist.TIERS %}<option {{ 'selected' if trialist.tier == n }}>{{ n }}</option>{% endfor %}</select>
+    <label class="form-label" for="work_on">To work on at the closed trial</label>
+    <textarea class="form-control" id="work_on" name="work_on" rows="2" maxlength="2000">{{ trialist.work_on or '' }}</textarea>
+    <div class="form-text mb-3">Shows on their page, beside the date, once you've invited them to an invite-only day.</div>
+    <label class="form-label" for="private_note">Leaders' note <span class="hb-muted">(never shown to them)</span></label>
+    <textarea class="form-control mb-3" id="private_note" name="private_note" rows="2">{{ trialist.private_note or '' }}</textarea>
+    <label class="form-label" for="feedback">Feedback for {{ trialist.name }}</label>
+    <textarea class="form-control" id="feedback" name="feedback" rows="4">{{ trialist.feedback or '' }}</textarea>
+    <div class="form-text mb-3">{% if trial.results_released_at %}Results are out, so an offer or a "not this time" and this feedback show on their page as soon as you save.{% else %}They see this, with their result, once you release results.{% endif %}</div>
+    <button class="btn btn-primary">Save decision</button>
+  </form>
+  <section class="hb-card"><h2>Their page</h2>
+    <p class="hb-muted">Code {{ trialist.code_shown }}. Only give this to {{ trialist.name }}.</p>{{ m.copy('my-link', my_url, 'Their link') }}
+    <form method="post" class="mt-1">{{ m.csrf() }}<button class="btn btn-sm btn-link p-0" name="action" value="new_code">Make a new code</button></form></section>
+  {% if trialist.experience %}<section class="hb-card"><h2>What they told us</h2><div>{{ trialist.experience|nl2br }}</div></section>{% endif %}
+  <details class="hb-card"><summary class="fw-bold">Details and dates</summary>
+    <form method="post" class="mt-3">{{ m.csrf() }}<input type="hidden" name="action" value="details">
+      {{ m.details(form, Trialist, need_email=false) }}
+      <div class="row g-2 mt-1">
+      {% for d in trial.days %}{% set s = trialist.signup_for(d.id) %}<div class="col-6"><label class="form-label" for="d-{{ d.id }}">{{ d.label }}</label>
+        <select class="form-select" id="d-{{ d.id }}" name="day_{{ d.id }}"><option value="">Not on it</option>{% for key, label in TrialSignup.STATUS_LABELS.items() %}<option value="{{ key }}" {{ 'selected' if s and s.status == key }}>{{ label }}</option>{% endfor %}</select></div>{% endfor %}</div>
+      <button class="btn btn-primary mt-3">Save details</button></form>
+    <form method="post" class="mt-2" action="{{ url_for('trials.delete_person', trialist_id=trialist.id) }}" onsubmit="return confirm('Delete this person, their details, scores and notes?')">{{ m.csrf() }}<button class="btn btn-sm btn-link text-danger p-0">Delete this person</button></form>
+  </details>
+</div></div>
+<script src="{{ url_for('static', filename='js/trials.js') }}"></script>
+{% endblock %}

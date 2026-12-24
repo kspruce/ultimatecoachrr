@@ -1,0 +1,23 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block tr_content %}
+<div class="uc-page-header"><div><h1>Trialists</h1><p>{{ trial.trialists|length }} registered. None of them are added to your roster.</p></div></div>
+{% if trial.trialists %}
+<div class="hb-card tr-scroll mb-3"><table class="table tr-table mb-0">
+  <thead><tr><th>Name</th><th>Shirt</th><th>Match-up</th><th>Position</th>{% for d in trial.days %}<th>{{ d.label }}</th>{% endfor %}<th>Code</th></tr></thead>
+  <tbody>{% for t in trial.trialists %}<tr>
+    <td><a href="{{ url_for('trials.person', trialist_id=t.id) }}">{{ t.name }}</a>{% if t.in_club %} <span class="tr-pill">In the club</span>{% endif %}<br><span class="hb-muted small">{{ t.email or '' }}</span></td>
+    <td>{{ t.shirt_shown }}</td><td>{{ t.matchup_short }}</td><td>{{ t.position_label }}</td>
+    {% for d in trial.days %}{% set s = t.signup_for(d.id) %}<td>{% if s %}{% if s.attended %}<span class="tr-ok"><i class="bi bi-check-lg"></i> Came</span>{% else %}{{ s.status_label }}{% endif %}{% endif %}</td>{% endfor %}
+    <td class="text-nowrap small">{{ t.code_shown }}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+<form method="post" action="{{ url_for('trials.add_people', trial_id=trial.id) }}" class="hb-card tr-narrow" id="add">{{ m.csrf() }}
+  <h2 class="h5">Add people yourself</h2>
+  <label class="form-label" for="people">One person per line, or paste your form's responses</label>
+  <textarea class="form-control" id="people" name="people" rows="5" required placeholder="Sam Taylor, sam@example.com, 07700 900123"></textarea>
+  <div class="form-text">By hand: name, email, phone (only the name is needed). From a Google Sheet: copy the whole table <strong>with its headings</strong>. We pick out names, emails, phones, match-ups and positions, keep their other answers for you to read, and leave out old scores and notes. Nobody is emailed.</div>
+  <div class="d-flex gap-3 flex-wrap my-3">{% for d in trial.days %}<div class="form-check"><input class="form-check-input" type="checkbox" name="days" value="{{ d.id }}" id="day-{{ d.id }}">
+    <label class="form-check-label" for="day-{{ d.id }}">{{ d.label }}{% if d.invite_only %} (invite){% endif %}</label></div>{% endfor %}</div>
+  <button class="btn btn-primary">Add</button>
+</form>
+{% endblock %}

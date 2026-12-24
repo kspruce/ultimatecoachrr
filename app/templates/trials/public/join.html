@@ -1,0 +1,22 @@
+{% extends "trials/public/_page.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block page %}
+<p class="hb-label mb-1">{{ club.name }}</p><h1 class="tr-title">{{ trial.name }}</h1>
+{% if trial.description %}<div class="mb-3">{{ trial.description|markdown }}</div>{% endif %}
+<section class="hb-card mb-3"><h2>Dates</h2>
+  {% for d in trial.days %}<div class="tr-dayrow"><span>{{ m.when(d) }}{% if d.info and not d.invite_only %}<br><span class="hb-muted">{{ d.info|nl2br }}</span>{% endif %}</span>
+    {% if d.invite_only %}<span class="tr-pill"><i class="bi bi-lock-fill"></i> Closed trial, invite only</span>{% elif d.date < today %}<span class="tr-pill">Been</span>{% endif %}</div>{% endfor %}
+  {% if trial.contact_email %}<p class="mt-3 mb-0">Questions? <a href="mailto:{{ trial.contact_email }}">{{ trial.contact_email }}</a></p>{% endif %}</section>
+{% if can_register %}
+<form method="post" class="hb-card">{{ m.csrf() }}<h2>Register</h2>
+  <p class="hb-muted">No account needed. You'll get your own page to change your dates and see updates.</p>
+  <fieldset class="mb-3"><legend class="form-label fs-6">Which dates can you make?</legend>
+    {% for d in choices %}<div class="form-check"><input class="form-check-input" type="checkbox" name="days" value="{{ d.id }}" id="day-{{ d.id }}" {{ 'checked' if form.getlist('days') and d.id|string in form.getlist('days') }}>
+      <label class="form-check-label" for="day-{{ d.id }}">{{ m.when(d) }}</label></div>{% endfor %}</fieldset>
+  {{ m.details(form, Trialist) }}
+  <div class="tr-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <p class="small hb-muted mt-3">{{ club.name }}'s coaches and captains see everything you enter. Assessors helping on the day only see your name, shirt number, position and match-up. Ask the club to delete your details at any time. If you're under 18, check with a parent or guardian first. <a href="{{ url_for('main.privacy') }}">Privacy</a></p>
+  <button class="btn btn-primary btn-lg">Register</button></form>
+{% else %}<div class="hb-card">{{ 'Registration is closed.' if trial.status != 'open' else 'These trials are invite only.' if not trial.open_days else 'There are no more open dates to register for.' }}</div>{% endif %}
+<p class="mt-3">Already registered or invited? <a href="{{ url_for('trial_public.enter_code') }}">Enter your access code</a></p>
+{% endblock %}

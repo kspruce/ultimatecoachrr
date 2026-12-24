@@ -1,0 +1,75 @@
+{% extends "trials/_layout.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block tr_content %}
+<div class="tr-cols">
+<div class="tr-stack">
+  <section class="hb-card">
+    <div class="tr-head"><h2>Dates</h2><a class="btn btn-sm btn-outline-primary" href="{{ url_for('trials.new_day', trial_id=trial.id) }}"><i class="bi bi-plus-lg"></i> Add a date</a></div>
+    {% for d in trial.days %}
+    <a class="tr-dayrow" href="{{ url_for('trials.day', day_id=d.id) }}">
+      <span>{{ m.when(d) }}<br><span class="hb-muted small">{% if d.invite_only %}<i class="bi bi-lock-fill"></i> Invite only · {% endif %}{{ d.items|length }} on the run sheet</span></span>
+      <span class="tr-count"><b>{{ d.coming|length }}</b> coming{% if d.invite_only %}<br><span class="hb-muted small">{{ d.signups|selectattr('status', 'equalto', 'invited')|list|length }} yet to answer</span>{% endif %}</span>
+    </a>
+    {% else %}<p class="hb-muted mb-0">Add at least one date before you open registration.</p>{% endfor %}
+  </section>
+
+  <section class="hb-card" id="assessors">
+    <h2>Guest assessors</h2>
+    <p class="hb-muted">Coaches and captains can already score with their own login. Add anyone else who's helping: their link opens the run sheet and their own scoring, and nothing else in the club.</p>
+    {% for a in trial.assessors %}
+    <div class="tr-assessor">
+      <div class="d-flex gap-2 align-items-center mb-1"><strong>{{ a.name }}</strong>
+        {% if a.active %}<span class="hb-muted small">code {{ a.code_shown }}</span>{% else %}<span class="tr-pill">Access removed</span>{% endif %}</div>
+      {% if a.active %}{{ m.copy('assessor-' ~ a.id, url_for('trial_public.assess_home', code=a.access_code, _external=True), 'Link for ' ~ a.name) }}{% endif %}
+      <form method="post" action="{{ url_for('trials.assessor_access', assessor_id=a.id) }}" class="d-flex gap-2 mt-1">{{ m.csrf() }}
+        <button class="btn btn-sm btn-link p-0" name="active" value="1">{{ 'New link' if a.active else 'Give access again' }}</button>
+        {% if a.active %}<button class="btn btn-sm btn-link text-danger p-0" name="active" value="0">Remove access</button>{% endif %}
+      </form>
+    </div>
+    {% endfor %}
+    <form method="post" action="{{ url_for('trials.add_assessor', trial_id=trial.id) }}" class="row g-2 mt-1">{{ m.csrf() }}
+      <div class="col-sm-5"><input class="form-control" name="name" maxlength="100" required placeholder="Name" aria-label="Assessor's name"></div>
+      <div class="col-sm-5"><input class="form-control" name="email" type="email" placeholder="Email (optional)" aria-label="Assessor's email"></div>
+      <div class="col-sm-2"><button class="btn btn-outline-primary w-100">Add</button></div>
+    </form>
+  </section>
+</div>
+
+<div class="tr-stack">
+  <section class="hb-card">
+    <h2>Registration</h2>
+    {% if trial.status == 'draft' %}
+    <p>This is a draft, so nobody outside the leaders can see it.</p>
+    {% elif trial.status == 'open' %}
+    <p>Share this link. Trialists register without an account and get their own page and access code.</p>
+    {% elif trial.status == 'closed' %}
+    <p>Nobody new can register. You can still add people yourself.</p>
+    {% else %}
+    <p>These trials are finished. Trialists can still see their page; guest assessors' codes are off.</p>
+    {% endif %}
+    {% if trial.status != 'draft' %}{{ m.copy('join-link', join_url, 'Registration link') }}
+    <p class="small hb-muted mt-2">Got a code? People can also type it in at {{ code_url }}</p>{% endif %}
+    <form method="post" action="{{ url_for('trials.set_status', trial_id=trial.id) }}" class="d-flex gap-2 flex-wrap">{{ m.csrf() }}
+      {% if trial.status == 'draft' %}<button class="btn btn-primary" name="status" value="open" {{ 'disabled' if not trial.days }}>Open registration</button>
+      <button class="btn btn-outline-secondary" name="status" value="closed" {{ 'disabled' if not trial.days }}>Invite only, no registration</button>{% endif %}
+      {% if trial.status == 'open' %}<button class="btn btn-outline-secondary" name="status" value="closed">Close registration</button>{% endif %}
+      {% if trial.status == 'closed' %}<button class="btn btn-outline-primary" name="status" value="open">Open registration</button>
+      <button class="btn btn-outline-secondary" name="status" value="finished">Finish trials</button>{% endif %}
+      {% if trial.status == 'finished' %}<button class="btn btn-outline-secondary" name="status" value="closed">Reopen</button>{% endif %}
+    </form>
+  </section>
+
+  <section class="hb-card">
+    <div class="tr-head"><h2>Details</h2><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('trials.edit', trial_id=trial.id) }}">Edit</a></div>
+    {% if trial.team_list %}<p>Picking for <strong>{{ trial.team_list|join(', ') }}</strong></p>{% endif %}
+    <p class="mb-1">Scoring 1 to 5 on:</p>
+    <ul class="mb-0">{% for c in trial.criteria %}<li><strong>{{ c.name }}</strong>{% if c.description %} <span class="hb-muted">{{ c.description }}</span>{% endif %}</li>{% endfor %}</ul>
+  </section>
+
+  <form method="post" action="{{ url_for('trials.delete', trial_id=trial.id) }}"
+        onsubmit="return confirm('Delete these trials, with every trialist, score and note? This can\'t be undone.')">{{ m.csrf() }}
+    <button class="btn btn-sm btn-link text-danger">Delete these trials</button></form>
+</div>
+</div>
+<script src="{{ url_for('static', filename='js/trials.js') }}"></script>
+{% endblock %}

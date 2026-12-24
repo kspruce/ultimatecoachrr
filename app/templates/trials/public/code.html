@@ -1,0 +1,9 @@
+{% extends "trials/public/_page.html" %}
+{% import "trials/_macros.html" as m with context %}
+{% block page %}
+<form method="post" class="hb-card">{{ m.csrf() }}<h1 class="tr-title">Trials</h1>
+  <p>Trialling, or helping to assess? Enter the access code the club gave you.</p>
+  <label class="form-label" for="code">Access code</label>
+  <input class="form-control form-control-lg tr-codebox" id="code" name="code" maxlength="20" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345">
+  <button class="btn btn-primary mt-3">Open my page</button></form>
+{% endblock %}
