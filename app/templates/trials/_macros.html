@@ -22,6 +22,8 @@
   <div class="col-md-6"><label class="form-label" for="f-position">Usual position</label>
     <select class="form-select" id="f-position" name="position"><option value="">Choose…</option>
       {% for key, label in Trialist.POSITIONS %}<option value="{{ key }}" {{ 'selected' if form.position == key }}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-6"><label class="form-label" for="f-shirt">Shirt number you'll wear <span class="hb-muted">(it's how assessors spot you)</span></label>
+    <input class="form-control" id="f-shirt" name="shirt" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" title="A number from 0 to 999" value="{{ form.shirt if form.shirt is not none else '' }}"></div>
   <div class="col-md-6"><label class="form-label" for="f-phone">Phone <span class="hb-muted">(optional)</span></label>
     <input class="form-control" id="f-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" value="{{ form.phone or '' }}"></div>
   <div class="col-md-6"><label class="form-label" for="f-emergency">Emergency contact <span class="hb-muted">(optional: name and number)</span></label>
@@ -35,6 +37,17 @@
     <label class="form-check-label" for="f-club">Already plays for the club</label></div></div>
 </div>
 {% endmacro %}
+
+{# Every group to choose from, whichever way people are split #}
+{% macro group_options(day, value) %}{% for key, label, numbers in day.splits %}<optgroup label="{{ label }}">{% for g in numbers %}<option value="{{ g }}" {{ 'selected' if g|string == value|string }}>{{ day.group_name(g) }}</option>{% endfor %}</optgroup>{% endfor %}{% endmacro %}
+
+{% macro group_list(day, numbers) %}{% for g in numbers %}{{ ' + ' if not loop.first }}{{ day.group_name(g) }}{% else %}–{% endfor %}{% endmacro %}
+
+{# Who's at which station, turn by turn. `mine`: a group to pick out #}
+{% macro turns(day, block, mine=none) %}{% if day.groups_in(block.split) and block.stations %}
+<div class="tr-turns"><table><thead><tr><th>Time</th>{% for s in block.stations %}<th>{{ s.title }}</th>{% endfor %}</tr></thead><tbody>
+  {% for at, row in day.turns(block) %}<tr><td>{{ at.strftime('%H:%M') if at else 'Turn ' ~ loop.index }}</td>{% for s, groups in row %}<td{% if mine in groups %} class="on"{% endif %}>{{ group_list(day, groups) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% endif %}{% endmacro %}
 
 {% macro stat(value) %}{{ '%.1f'|format(value) if value is not none else '–' }}{% endmacro %}
 {% macro number(value) %}{{ '%.10g'|format(value) if value is not none else '–' }}{% endmacro %}

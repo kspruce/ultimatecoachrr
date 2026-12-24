@@ -7,7 +7,7 @@
 
 The code in the address is the whole of the access, checked on every request,
 so a new code or a removed assessor takes effect straight away. Guest
-assessors see names, bibs, match-ups and positions, never contact details,
+assessors see names, shirt numbers, match-ups and positions, never contact details,
 health notes, decisions or anyone else's scores.
 """
 from datetime import date
@@ -18,12 +18,13 @@ from flask_wtf.csrf import generate_csrf
 
 from app import db, limiter
 from app.models.trial import (
-    Trial, TrialAssessor, TrialDay, TrialDrillNote, Trialist, TrialNote, TrialScan, TrialSignup, clean_code,
+    SPLITS, Trial, TrialAssessor, TrialDay, TrialDrillNote, Trialist, TrialNote, TrialScan, TrialSignup, clean_code,
 )
 from app.utils.email import send_email
 from app.utils.theme import team_palette, theme_css
 from app.utils.trial_sheets import (
-    MAX_SCANS, BadScan, assessors_for, assignment_map, drill_sheets, group_for, qr_code, save_scan, score_sheets, who_on,
+    MAX_SCANS, BadScan, assessors_for, assignment_map, drill_sheets, goes_with, group_for, qr_code, save_scan,
+    score_sheets, stays_at, who_on,
 )
 from app.utils.trials import BadSave, clean_email, day_people, my_sheet, one_line, save_mark, trials_on
 
@@ -91,6 +92,12 @@ def details_from_form(trialist, form):
     trialist.emergency_contact = one_line(form.get('emergency_contact'), 200) or None
     trialist.matchup = form.get('matchup') if form.get('matchup') in dict(Trialist.MATCHUPS) else None
     trialist.position = form.get('position') if form.get('position') in dict(Trialist.POSITIONS) else None
+    if 'shirt' in form:
+        text = form['shirt'].strip()
+        if text and not (text.isdecimal() and int(text) <= 999):
+            problems.append('Shirt numbers go from 0 to 999.')
+        else:
+            trialist.shirt = int(text) if text else None
     trialist.in_club = bool(form.get('in_club'))
     trialist.experience = (form.get('experience') or '').strip()[:3000] or None
     trialist.needs = (form.get('needs') or '').strip()[:3000] or None
@@ -227,8 +234,9 @@ def scoring_context(day, author_key):
     return {'day': day, 'people': people, 'criteria': day.trial.criteria, 'scores': scores, 'notes': notes,
             'author_key': author_key, 'VERDICTS': TrialNote.VERDICTS,
             'drill_notes': {(n.activity_id, n.trialist_id): n.body for n in drill_notes},
-            'watching': {a.id: group_for(assigned, author_key, a.id) for a in day.watched},
-            'start': {'panel': 'score', 'group': group_for(assigned, author_key)},
+            'watching': {a.id: group_for(assigned, author_key, a) for a in day.watched},
+            'stays': {b.id: s for b in day.items if b.is_block and (s := stays_at(assigned, author_key, b))},
+            'start': {'panel': 'score', 'group': goes_with(assigned, author_key)},
             'results': {(r.activity_id, r.trialist_id): r.value for a in day.activities for r in a.results},
             'groups': day.groups}
 
@@ -246,7 +254,7 @@ def print_pages(day, back, only_for=None):
                                assessor=key, group=group or None))
 
     return render_template(
-        'trials/print.html', day=day, trial=day.trial, back=back, guest=bool(only_for), assessors=assessors,
+        'trials/print.html', SPLITS=SPLITS, day=day, trial=day.trial, back=back, guest=bool(only_for), assessors=assessors,
         only=only, part=part, qr=qr, people=day_people(day), who=who_on(day, assessors),
         drill_pages=drill_sheets(day, assessors, only) if part in (None, 'drills') else [],
         score_pages=score_sheets(day, assessors, only) if part in (None, 'overall') else [])
@@ -299,7 +307,7 @@ def save_response(day, author_key, author_name):
 def assess_home(code):
     assessor, trial = _assessor(code)
     return _page('trials/public/assess_home.html', trial, title=trial.name, assessor=assessor, today=date.today(),
-                 watching={d.id: group_for(assignment_map(d), f'a{assessor.id}') for d in trial.days})
+                 watching={d.id: goes_with(assignment_map(d), f'a{assessor.id}') for d in trial.days})
 
 
 @bp.route('/assess/<string:code>/days/<int:day_id>')

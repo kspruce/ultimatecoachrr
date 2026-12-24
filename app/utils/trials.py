@@ -1,4 +1,4 @@
-"""Trials: scoring, groups, bibs and the review table. See app/models/trial.py."""
+"""Trials: scoring, groups and the review table. See app/models/trial.py."""
 import random
 import re
 
@@ -6,7 +6,9 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.models.team_settings import TeamSettings
-from app.models.trial import TrialDrillNote, TrialNote, TrialResult, TrialScore
+from app.models.trial import (
+    FMP_BASE, MMP_BASE, SPLIT_BASE, TrialAssignment, TrialDrillNote, TrialNote, TrialResult, TrialScore,
+)
 
 STARTER_CRITERIA = [
     ('Throwing', 'Range, breaks, and throws under pressure'),
@@ -41,41 +43,71 @@ def clean_email(text):
 # ── On the day ─────────────────────────────────────────────────────────────
 
 def day_people(day):
-    """The day's signups: checked in first, then by bib and name. People who
+    """The day's signups: checked in first, then by shirt number and name. People who
     said they can't come are left out."""
     rows = [s for s in day.signups if s.attended or s.status == 'going']
-    return sorted(rows, key=lambda s: (not s.attended, s.trialist.bib is None, s.trialist.bib or 0,
+    return sorted(rows, key=lambda s: (not s.attended, s.trialist.shirt is None, s.trialist.shirt or 0,
                                        s.trialist.name.lower()))
 
 
-def give_bibs(trial, signups):
-    """Number everyone who hasn't a bib yet; a bib is theirs for every day."""
-    used = {t.bib for t in trial.trialists if t.bib}
-    number = 1
-    for signup in sorted(signups, key=lambda s: s.trialist.name.lower()):
-        if signup.trialist.bib:
-            continue
-        while number in used:
-            number += 1
-        signup.trialist.bib = number
-        used.add(number)
+def shared_shirts(signups):
+    """[(number, [names])] for shirt numbers more than one person is wearing."""
+    found = {}
+    for s in signups:
+        if s.trialist.shirt is not None:
+            found.setdefault(s.trialist.shirt, []).append(s.trialist.name)
+    return [(number, sorted(names)) for number, names in sorted(found.items()) if len(names) > 1]
 
 
-def split_groups(day, count):
-    """Deal the people at the day into `count` even groups, spreading
-    match-ups and positions across them. Uses whoever is checked in, or
-    everyone coming if nobody is yet."""
-    people = [s for s in day.signups if s.attended] or day.coming
-    for signup in day.signups:
-        signup.group = None
-    day.group_count = count
-    for row in list(day.assignments):  # nobody can watch a group that's gone
-        if row.group > count:
-            day.assignments.remove(row)
+def _deal(day, split, people, numbers):
+    """Deal people round the groups, spreading match-ups and positions."""
     random.shuffle(people)
     people.sort(key=lambda s: (s.trialist.matchup or '', s.trialist.position or ''))
     for i, signup in enumerate(people):
-        signup.group = i % count + 1
+        signup.put_in(split, numbers[i % len(numbers)])
+
+
+def split_groups(day, split, count, mmp_count=0):
+    """Make even groups of whoever is checked in, or everyone coming if nobody
+    is yet. For 'matchup', `count` FMP groups and `mmp_count` MMP ones; anyone
+    who hasn't said who they match up with is left to be placed by hand."""
+    people = [s for s in day.signups if s.attended] or day.coming
+    for signup in day.signups:
+        signup.put_in(split, None)
+    set_count(day, split, count, mmp_count)
+    if split == 'matchup':
+        for key, base, n in (('female', FMP_BASE, count), ('male', MMP_BASE, mmp_count)):
+            if n:
+                _deal(day, split, [s for s in people if s.trialist.matchup == key], range(base + 1, base + n + 1))
+    else:
+        _deal(day, split, people, range(SPLIT_BASE[split] + 1, SPLIT_BASE[split] + count + 1))
+    drop_lost_groups(day)
+
+
+def set_count(day, split, count, mmp_count=0):
+    if split == 'matchup':
+        day.fmp_groups, day.mmp_groups = count, mmp_count
+    elif split == 'teams':
+        day.team_count = count
+    else:
+        day.group_count = count
+
+
+def combine_into_teams(day, split, teams):
+    """Scrim teams made of whole groups: {group number: team 1, 2...}."""
+    for signup in day.signups:
+        team = teams.get(signup.group_in(split))
+        signup.team = SPLIT_BASE['teams'] + team if team else None
+    day.team_count = max(teams.values(), default=0)
+    drop_lost_groups(day)
+
+
+def drop_lost_groups(day):
+    """Nobody can watch a group that's gone."""
+    keep = {*day.groups, *SPLIT_BASE.values(), TrialAssignment.NOBODY}
+    for row in list(day.assignments):
+        if row.group not in keep:
+            day.assignments.remove(row)
 
 
 # ── Scoring ────────────────────────────────────────────────────────────────
@@ -254,7 +286,7 @@ def review_rows(trial, day_id=None, matchup='', outcome='', sort='overall'):
 
 def tests(trial, day_id=None):
     """Run-sheet items with a result to write down, in order."""
-    return [a for d in trial.days if day_id in (None, d.id) for a in d.activities if a.result_unit]
+    return [a for d in trial.days if day_id in (None, d.id) for a in d.in_order if a.result_unit]
 
 
 def note_columns(trial, day_id=None):
@@ -272,7 +304,7 @@ def note_columns(trial, day_id=None):
 def notes_by(trialist, day, author_key):
     """What one assessor wrote about someone on one date: {'note': their
     overall TrialNote or None, 'drills': [(title, text)] in running order}."""
-    order = {a.id: (n, a.title) for n, a in enumerate(day.activities)}
+    order = {a.id: (n, a.title) for n, a in enumerate(day.in_order)}
     drills = sorted((order[n.activity_id], n.body) for n in trialist.drill_notes
                     if n.author_key == author_key and n.activity_id in order)
     return {'note': next((n for n in trialist.notes if n.day_id == day.id and n.author_key == author_key), None),

@@ -1,6 +1,8 @@
 {% extends "trials/_layout.html" %}
 {% import "trials/_macros.html" as m with context %}
-{% macro fields(a, n) %}
+{% macro split_field(a, n) %}<label class="form-label" for="split-{{ n }}">Players split into</label>
+    <select class="form-select" id="split-{{ n }}" name="split">{% for key, label, _ in SPLITS %}<option value="{{ key }}" {{ 'selected' if a and a.split == key }}>{{ label }}</option>{% endfor %}</select>{% endmacro %}
+{% macro fields(a, n, station=false) %}
 <div class="row g-2">
   <div class="col-md-5"><label class="form-label" for="drill-{{ n }}">Drill <span class="hb-muted">(optional)</span></label>
     <select class="form-select" id="drill-{{ n }}" name="drill"><option value="">None</option>
@@ -9,8 +11,9 @@
     <input class="form-control" id="title-{{ n }}" name="title" maxlength="120" value="{{ a.title if a else '' }}"></div>
   <div class="col-6 col-md-3"><label class="form-label" for="kind-{{ n }}">Type</label>
     <select class="form-select" id="kind-{{ n }}" name="kind">{% for key, label, icon in kinds %}<option value="{{ key }}" {{ 'selected' if a and a.kind == key }}>{{ label }}</option>{% endfor %}</select></div>
-  <div class="col-6 col-md-2"><label class="form-label" for="min-{{ n }}">Minutes</label>
+  {% if not station %}<div class="col-6 col-md-2"><label class="form-label" for="min-{{ n }}">Minutes</label>
     <input class="form-control" id="min-{{ n }}" name="minutes" type="number" min="1" max="600" value="{{ a.minutes or '' if a else '' }}"></div>
+  <div class="col-md-7">{{ split_field(a, n) }}</div>{% endif %}
   <div class="col-md-7"><label class="form-label" for="unit-{{ n }}">Result to write down <span class="hb-muted">(the unit: s, m, out of 10)</span></label>
     <div class="d-flex gap-3 align-items-center"><input class="form-control" style="max-width:9rem" id="unit-{{ n }}" name="result_unit" maxlength="20" value="{{ a.result_unit or '' if a else '' }}" placeholder="none">
     <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="low-{{ n }}" name="lower_is_better" {{ 'checked' if a and a.lower_is_better }}><label class="form-check-label" for="low-{{ n }}">Lower is better</label></div></div></div>
@@ -18,6 +21,19 @@
     <textarea class="form-control" id="look-{{ n }}" name="look_for" rows="2" maxlength="2000">{{ a.look_for or '' if a else '' }}</textarea></div>
 </div>
 {% endmacro %}
+
+{% macro block_fields(a, n) %}
+<div class="row g-2">
+  <div class="col-md-5"><label class="form-label" for="title-{{ n }}">Title</label><input class="form-control" id="title-{{ n }}" name="title" maxlength="120" value="{{ a.title if a else 'Stations' }}"></div>
+  <div class="col-md-7">{{ split_field(a, n) }}</div>
+  <div class="col-6 col-md-3"><label class="form-label" for="min-{{ n }}">Minutes each turn</label><input class="form-control" id="min-{{ n }}" name="minutes" type="number" min="1" max="600" value="{{ a.minutes or '' if a else 15 }}"></div>
+  <div class="col-6 col-md-3"><label class="form-label" for="swap-{{ n }}">Minutes to swap</label><input class="form-control" id="swap-{{ n }}" name="swap_minutes" type="number" min="1" max="60" value="{{ a.swap_minutes or '' if a else 2 }}"></div></div>
+{% endmacro %}
+{% macro buttons(a) %}<div class="d-flex gap-2 mt-2 flex-wrap"><button class="btn btn-sm btn-primary">Save</button>
+        <button class="btn btn-sm btn-outline-secondary" name="action" value="up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" name="action" value="down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+        <button class="btn btn-sm btn-link text-danger ms-auto" name="action" value="delete" onclick="return confirm('Remove this{{ ' and all its stations' if a.is_block }}, with any results and notes on it?')">Remove</button></div>{% endmacro %}
+{% macro drill_link(a) %}{% if a.saved_drill %}<p class="mt-2 mb-1"><a href="{{ url_for('session.drill_detail', drill_id=a.saved_drill_id) }}">Open the drill: {{ a.saved_drill.title }}</a></p>{% endif %}{% endmacro %}
 
 {% block tr_content %}
 <div class="uc-page-header">
@@ -35,22 +51,36 @@
     {% set free = day.available_minutes %}
     <span class="{{ 'text-danger' if free and day.planned_minutes > free else 'hb-muted' }}">{{ day.planned_minutes }}{% if free %} of {{ free }}{% endif %} min planned</span></div>
   {% for at, a in day.run_sheet %}
-  <details class="tr-item">
+  <details class="tr-item" {{ 'open' if a.is_block }}>
     <summary><span class="tr-time">{{ at.strftime('%H:%M') if at else '' }}</span><i class="bi {{ a.icon }}" aria-hidden="true"></i>
-      <span class="tr-item-title">{{ a.title }}{% if a.result_unit %} <span class="tr-pill">result: {{ a.result_unit }}</span>{% endif %}</span>
-      <span class="hb-muted">{{ a.minutes ~ ' min' if a.minutes else '' }}</span></summary>
-    {% if a.saved_drill %}<p class="mt-2 mb-1"><a href="{{ url_for('session.drill_detail', drill_id=a.saved_drill_id) }}">Open the drill: {{ a.saved_drill.title }}</a></p>{% endif %}
-    <form method="post" action="{{ url_for('trials.change_activity', activity_id=a.id) }}" class="mt-2">{{ m.csrf() }}
-      {{ fields(a, a.id) }}
-      <div class="d-flex gap-2 mt-2 flex-wrap"><button class="btn btn-sm btn-primary">Save</button>
-        <button class="btn btn-sm btn-outline-secondary" name="action" value="up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
-        <button class="btn btn-sm btn-outline-secondary" name="action" value="down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
-        <button class="btn btn-sm btn-link text-danger ms-auto" name="action" value="delete" onclick="return confirm('Remove this{{ ' and its results' if a.results }}?')">Remove</button></div>
-    </form>
+      <span class="tr-item-title">{{ a.title }}{% if a.result_unit %} <span class="tr-pill">result: {{ a.result_unit }}</span>{% endif %}{% if a.split != 'groups' %} <span class="tr-pill">{{ 'FMP / MMP' if a.split == 'matchup' else 'Teams' }}</span>{% endif %}</span>
+      <span class="hb-muted">{{ a.total_minutes ~ ' min' if a.total_minutes else '' }}</span></summary>
+    {% if a.is_block %}
+    {% set made = day.groups_in(a.split)|length %}
+    {{ m.turns(day, a) }}
+    {% if not made %}<p class="hb-muted mb-1 mt-2"><a href="{{ url_for('trials.groups', day_id=day.id, tab=a.split) }}">{{ 'Make the teams' if a.split == 'teams' else 'Make the groups' }}</a> to see who goes where.</p>{% endif %}
+    <div class="tr-stations">{% for s in a.stations %}<details class="tr-item"><summary><i class="bi {{ s.icon }}" aria-hidden="true"></i><span class="tr-item-title">{{ s.title }}{% if s.result_unit %} <span class="tr-pill">result: {{ s.result_unit }}</span>{% endif %}</span><span class="hb-muted">Station {{ loop.index }}</span></summary>
+      {{ drill_link(s) }}<form method="post" action="{{ url_for('trials.change_activity', activity_id=s.id) }}" class="mt-2">{{ m.csrf() }}{{ fields(s, s.id, station=true) }}{{ buttons(s) }}</form></details>{% endfor %}
+      <details class="tr-item"><summary class="tr-link"><i class="bi bi-plus-lg"></i> Add a station</summary>
+        <form method="post" action="{{ url_for('trials.add_activity', day_id=day.id) }}" class="mt-2">{{ m.csrf() }}<input type="hidden" name="block" value="{{ a.id }}">{{ fields(none, 'st' ~ a.id, station=true) }}<button class="btn btn-sm btn-primary mt-2">Add station</button></form></details>
+      <details class="tr-item"><summary class="tr-link"><i class="bi bi-sliders"></i> Times, groups and order</summary>
+        <form method="post" action="{{ url_for('trials.change_activity', activity_id=a.id) }}" class="mt-2">{{ m.csrf() }}{{ block_fields(a, a.id) }}{{ buttons(a) }}</form></details></div>
+    {% else %}
+    {{ drill_link(a) }}
+    <form method="post" action="{{ url_for('trials.change_activity', activity_id=a.id) }}" class="mt-2">{{ m.csrf() }}{{ fields(a, a.id) }}{{ buttons(a) }}</form>
+    {% endif %}
   </details>
   {% else %}<p class="hb-muted">Nothing planned yet.</p>{% endfor %}
   <details class="tr-add" {{ 'open' if not day.activities }}><summary><i class="bi bi-plus-lg"></i> Add to the run sheet</summary>
     <form method="post" action="{{ url_for('trials.add_activity', day_id=day.id) }}" class="mt-2">{{ m.csrf() }}{{ fields(none, 'new') }}<button class="btn btn-primary mt-2">Add</button></form>
+  </details>
+  <details class="tr-add mt-2"><summary><i class="bi bi-arrow-repeat"></i> Add stations</summary>
+    <p class="hb-muted mt-2 mb-2">Several drills at once. The groups go round, so everyone does every drill.</p>
+    <form method="post" action="{{ url_for('trials.add_stations', day_id=day.id) }}">{{ m.csrf() }}{{ block_fields(none, 'block') }}
+      <div class="row g-2 mt-1">{% for n in range(1, 5) %}<div class="col-md-6"><label class="form-label" for="sd-{{ n }}">Station {{ n }}{% if n > 2 %} <span class="hb-muted">(optional)</span>{% endif %}</label>
+        <div class="d-flex gap-2"><select class="form-select" id="sd-{{ n }}" name="drill"><option value="">Pick a drill</option>{% for d in drills %}<option value="{{ d.id }}">{{ d.title }}</option>{% endfor %}</select>
+        <input class="form-control" name="station" maxlength="120" placeholder="or type a title" aria-label="Station {{ n }} title"></div></div>{% endfor %}</div>
+      <button class="btn btn-primary mt-2">Add stations</button></form>
   </details>
   {% if copy_from %}
   <form method="post" action="{{ url_for('trials.copy_plan', day_id=day.id) }}" class="d-flex gap-2 mt-3 align-items-center flex-wrap">{{ m.csrf() }}
@@ -65,18 +95,23 @@
     <span class="hb-muted"><b id="here-count">{{ signups|selectattr('attended')|list|length }}</b> here of {{ day.coming|length }} coming</span></div>
   {% if signups %}
   <div class="d-flex gap-2 mb-3 flex-wrap">
-    <form method="post" action="{{ url_for('trials.bibs', day_id=day.id) }}">{{ m.csrf() }}<button class="btn btn-sm btn-outline-secondary">Give out bib numbers</button></form>
-    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('trials.groups', day_id=day.id) }}"><i class="bi bi-people"></i> Groups &amp; assessors{% if day.groups %} ({{ day.groups|length }} groups){% endif %}</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('trials.groups', day_id=day.id) }}"><i class="bi bi-people"></i> Groups &amp; assessors</a>
   </div>
+  {% for number, names in shared %}<p class="mb-2"><i class="bi bi-exclamation-triangle-fill tr-star" aria-hidden="true"></i> {{ names|join(' and ') }} are both down as <b>{{ number }}</b>.</p>{% endfor %}
+  {% set missing = signups|selectattr('status', 'ne', 'not_going')|selectattr('trialist.shirt', 'none')|list|length %}
+  <details class="tr-add mb-3"><summary>Shirt numbers{% if missing %} <span class="tr-pill tr-draft">{{ missing }} missing</span>{% endif %}</summary>
+    <form method="post" action="{{ url_for('trials.shirts', day_id=day.id) }}" class="mt-2">{{ m.csrf() }}
+      <div class="tr-register">{% for s in signups if s.status != 'not_going' %}<div class="tr-member"><label for="n-{{ s.trialist_id }}">{{ s.trialist.name }}</label><input class="form-control form-control-sm" style="width:4.5rem" id="n-{{ s.trialist_id }}" name="n_{{ s.trialist_id }}" inputmode="numeric" maxlength="3" value="{{ s.trialist.shirt_shown }}"></div>{% endfor %}</div>
+      <button class="btn btn-sm btn-primary mt-2">Save numbers</button></form></details>
   <div class="tr-register">
   {% for s in signups %}{% set t = s.trialist %}
     <div class="tr-reg {{ 'here' if s.attended }} {{ 'out' if s.status == 'not_going' }}">
       <form method="post" action="{{ url_for('trials.check_in', signup_id=s.id) }}" data-checkin>{{ m.csrf() }}
         <input type="hidden" name="attended" value="{{ '0' if s.attended else '1' }}">
         <button class="tr-tick" aria-pressed="{{ 'true' if s.attended else 'false' }}" aria-label="{{ t.name }} is here"><i class="bi bi-check-lg"></i></button></form>
-      <span class="tr-bib">{{ t.bib or '–' }}</span>
+      <span class="tr-bib">{{ t.shirt_shown or '–' }}</span>
       <a href="{{ url_for('trials.person', trialist_id=t.id) }}">{{ t.name }}</a>
-      <span class="hb-muted small ms-auto text-end">{% if s.group %}{{ day.group_name(s.group) }} · {% endif %}{{ t.matchup_short }}{% if s.status != 'going' %} {{ s.status_label }}{% endif %}{% if t.needs %} <i class="bi bi-info-circle-fill" title="{{ t.needs }}" aria-label="Has a note for coaches"></i>{% endif %}</span>
+      <span class="hb-muted small ms-auto text-end">{% for g in (s.group, s.team) if g %}{{ day.group_name(g) }} · {% endfor %}{{ t.matchup_short }}{% if s.status != 'going' %} {{ s.status_label }}{% endif %}{% if t.needs %} <i class="bi bi-info-circle-fill" title="{{ t.needs }}" aria-label="Has a note for coaches"></i>{% endif %}</span>
     </div>
   {% endfor %}
   </div>

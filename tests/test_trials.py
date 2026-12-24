@@ -220,7 +220,7 @@ def test_guest_assessor_scores_but_sees_nothing_private(app, club):
     assert TrialNote.query.filter_by(author_key=f'a{aid}').one().body == 'Great reset'
 
 
-def test_day_register_bibs_and_even_groups(app, club):
+def test_day_register_and_even_groups(app, club):
     c, day = club['c']['coach'], club['days'][0]
     lines = '\n'.join(f'Person {n:02d}\tp{n}@example.com\t07700 90012{n % 10}' for n in range(12))
     c.post(f"/trials/{club['trial']}/people/add", data={'people': 'Name\tEmail\tPhone\n' + lines, 'days': [day]})
@@ -236,10 +236,8 @@ def test_day_register_bibs_and_even_groups(app, club):
     ids = [s.id for s in TrialSignup.query.filter_by(day_id=day).order_by(TrialSignup.id)]
     for i in ids[:8]:
         c.post(f'/trials/signups/{i}/check-in', data={'attended': '1'})
-    c.post(f'/trials/days/{day}/bibs')
     c.post(f'/trials/days/{day}/groups', data={'count': '2'})
     here = TrialSignup.query.filter_by(day_id=day, attended=True).all()
-    assert sorted(s.trialist.bib for s in here) == list(range(1, 9))
     for g in (1, 2):
         assert sorted(s.trialist.matchup for s in here if s.group == g) == ['female'] * 2 + ['male'] * 2
     assert not any(s.group for s in TrialSignup.query.filter_by(day_id=day, attended=False))

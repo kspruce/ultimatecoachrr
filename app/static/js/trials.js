@@ -203,13 +203,13 @@
   $$('.tr-person', sheet).forEach(counts);
   if (mine().length) flush();
 
-  // Find by bib or name, by group, and switch between scoring and tests
+  // Find by shirt number or name, by group, and switch between scoring and tests
   const search = document.getElementById('tr-search'), group = document.getElementById('tr-group');
   function filter() {
     const q = search.value.trim().toLowerCase(), g = group ? group.value : '';
     $$('[data-find]', sheet).forEach(function (row) {
       const hit = /^\d+$/.test(q) ? row.dataset.find.split(' ')[0] === q : row.dataset.find.includes(q);
-      row.hidden = !(hit || !q) || (g !== '' && row.dataset.group !== g);
+      row.hidden = !(hit || !q) || (g !== '' && !row.dataset.groups.split(' ').includes(g));
     });
   }
   search.addEventListener('input', filter);

@@ -19,7 +19,7 @@
   <thead><tr><th><input type="checkbox" class="form-check-input" data-check-all aria-label="Tick everyone"></th>{{ head('name', 'Name') }}{{ head('verdict', 'Verdicts') }}{{ head('tier', 'Tier') }}{% for d, key, name in columns %}<th>{{ name }}<br><span class="hb-muted">{{ d.label }}</span></th>{% endfor %}<th>To work on</th><th>Decision</th></tr></thead>
   <tbody>{% for r in rows %}{% set t = r.trialist %}<tr>
     <td><input type="checkbox" class="form-check-input" name="trialist" value="{{ t.id }}" aria-label="{{ t.name }}"></td>
-    <td><a href="{{ url_for('trials.person', trialist_id=t.id) }}">{{ t.name }}</a><br><span class="hb-muted small">{{ ['#' ~ t.bib if t.bib else '', t.matchup_short, t.position_label]|select|join(' · ') }}</span></td>
+    <td><a href="{{ url_for('trials.person', trialist_id=t.id) }}">{{ t.name }}</a><br><span class="hb-muted small">{{ ['#' ~ t.shirt_shown if t.shirt_shown else '', t.matchup_short, t.position_label]|select|join(' · ') }}</span></td>
     <td>{{ m.votes(r, VERDICTS) }}</td><td>{{ t.tier or '' }}</td>
     {% for d, key, name in columns %}<td class="tr-said">{{ m.said(notes_by(t, d, key), VERDICTS) }}</td>{% endfor %}
     <td class="tr-said">{{ t.work_on or '' }}</td><td>{% if t.outcome %}<span class="tr-pill tr-out-{{ t.outcome }}">{{ t.outcome_label }}{% if t.outcome_team %}: {{ t.outcome_team }}{% endif %}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
@@ -29,7 +29,7 @@
   <tbody>{% for r in rows %}{% set t = r.trialist %}<tr>
     <td><input type="checkbox" class="form-check-input" name="trialist" value="{{ t.id }}" aria-label="{{ t.name }}"></td>
     <td><a href="{{ url_for('trials.person', trialist_id=t.id) }}">{{ t.name }}</a>{% if r.standouts %} <span class="tr-star" title="Marked as a standout"><i class="bi bi-star-fill"></i> {{ r.standouts }}</span>{% endif %}
-      <br><span class="hb-muted small">{{ ['#' ~ t.bib if t.bib else '', t.matchup_short, t.position_label, 'In the club' if t.in_club else '']|select|join(' · ') }}{% if r.notes %} · {{ r.notes }} note{{ '' if r.notes == 1 else 's' }}{% endif %}</span></td>
+      <br><span class="hb-muted small">{{ ['#' ~ t.shirt_shown if t.shirt_shown else '', t.matchup_short, t.position_label, 'In the club' if t.in_club else '']|select|join(' · ') }}{% if r.notes %} · {{ r.notes }} note{{ '' if r.notes == 1 else 's' }}{% endif %}</span></td>
     <td class="tr-overall">{{ m.stat(r.overall) }}</td>
     {% for c in trial.criteria %}<td>{{ m.stat(r.averages[c.id]) }}</td>{% endfor %}{% for a in tests %}<td>{{ m.number(r.results.get(a.id)) }}</td>{% endfor %}
     <td>{{ r.assessors }}</td><td class="text-nowrap">{{ m.votes(r, VERDICTS) }}</td><td>{{ t.tier or '' }}</td><td>{% if t.outcome %}<span class="tr-pill tr-out-{{ t.outcome }}">{{ t.outcome_label }}{% if t.outcome_team %}: {{ t.outcome_team }}{% endif %}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>

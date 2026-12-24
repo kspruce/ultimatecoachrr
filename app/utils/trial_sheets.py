@@ -2,16 +2,18 @@
 photos of those sheets once they're filled in."""
 import base64
 import io
+from datetime import time
 
 from PIL import Image, ImageOps
 
 from app import db
 from app.models.player import Player
 from app.models.team_membership import TeamMembership
-from app.models.trial import TrialAssignment, TrialScan
+from app.models.trial import SPLIT_BASE, SPLITS, TrialAssignment, TrialScan, split_of
 from app.models.user import User
 from app.utils.trials import day_people
 
+SPARE_ROWS = 2  # blank lines on a sheet, for anyone who turns up
 LEADER_ROLES = ('coach', 'captain', 'admin')
 SCAN_SIZE, MAX_PDF, MAX_SCANS = 2200, 8 * 1024 * 1024, 300
 
@@ -34,82 +36,180 @@ def assessors_for(trial):
 
 
 def assignment_map(day):
-    """{(author key, activity id or None): group number, 0 for everyone}"""
-    return {(a.author_key, a.activity_id): a.group for a in day.assignments}
+    """{(author key, activity id): group} for single items, and
+    {(author key, split): group} for the group they go round with."""
+    return {(a.author_key, a.activity_id or split_of(a.group)): a.group for a in day.assignments}
 
 
-def group_for(assigned, key, activity_id=None):
-    """The group an assessor watches for an item: its own row, else their
-    all-day one. None if they aren't watching it."""
-    group = assigned.get((key, activity_id), assigned.get((key, None)))
-    return None if group == TrialAssignment.NOBODY else group
+def _whole(group):
+    """0 for everyone, None for nobody, else the group."""
+    return 0 if group in SPLIT_BASE.values() else None if group == TrialAssignment.NOBODY else group
+
+
+def group_for(assigned, key, activity):
+    """The group an assessor watches for an item, 0 for everyone who comes to
+    it, None if they aren't watching. Someone who stays at one station isn't
+    at the others."""
+    if (key, activity.id) in assigned:
+        return _whole(assigned[(key, activity.id)])
+    if activity.parent:
+        if stays_at(assigned, key, activity.parent):
+            return None
+        if (key, activity.parent_id) in assigned:
+            return _whole(assigned[(key, activity.parent_id)])
+    return _whole(assigned.get((key, activity.split_used), TrialAssignment.NOBODY))
+
+
+def stays_at(assigned, key, block):
+    """The station of a block an assessor stays at, if they do."""
+    return next((s for s in block.stations if (key, s.id) in assigned), None)
+
+
+def goes_with(assigned, key):
+    """The group they go round with: their mixed group, else their FMP / MMP
+    one, else their team. None if they've no group."""
+    found = [_whole(assigned[(key, split)]) for split, _, _ in SPLITS if (key, split) in assigned]
+    return found[0] if found else None
 
 
 def in_group(people, group):
-    return [s for s in people if not group or s.group == group]
+    return [s for s in people if not group or group in s.numbers]
 
 
 def set_assignments(day, keys, wanted):
     """Replace the assignments of the assessors in `keys` with
-    `wanted`: {(key, activity id or None): group}."""
+    `wanted`: [(key, activity id or None, group)]."""
     for row in list(day.assignments):
         if row.author_key in keys:
             day.assignments.remove(row)
-    for (key, activity_id), group in wanted.items():
+    for key, activity_id, group in wanted:
         day.assignments.append(TrialAssignment(team_organization_id=day.team_organization_id, author_key=key,
                                                activity_id=activity_id, group=group))
 
 
+def _sections(day, activity, group, people, starts):
+    """A sheet's people under a heading for each group, in the order they
+    come: [(heading or None, [signup])]. One group needs no heading."""
+    split, found = activity.split_used, {}
+    for s in people:
+        found.setdefault(s.group_in(split), []).append(s)
+    if group or set(found) <= {None}:
+        return [(None, people)]
+    out = []
+    for g, members in found.items():
+        at = starts.get((activity.id, g))
+        words = [at.strftime('%H:%M') if at else '', day.group_name(g) if g else 'Not in a group']
+        out.append(((g is None, at or time.min, g or 0), ' '.join(filter(None, words)), members))
+    return [(heading, members) for _, heading, members in sorted(out, key=lambda row: row[0])]
+
+
+def _row_height(sheet):
+    """Millimetres for each name, so a sheet fills whole pages of A4 rather
+    than running a line or two onto another."""
+    look = sheet['activity'].look_for or ''
+    rows = sum(len(members) for _, members in sheet['sections']) + SPARE_ROWS
+    room = 217 - 7 * sum(1 for heading, _ in sheet['sections'] if heading) - (
+        5 * (len(look) // 90 + look.count('\n') + 1) + 3 if look else 0)
+    for pages in (1, 2, 3, 4):
+        if (height := (room + 244 * (pages - 1)) / rows) >= 11.9:
+            return round(min(height, 18), 1)
+    return 11.9
+
+
 def drill_sheets(day, assessors, only=None):
-    """A sheet for each item and the assessor watching it, with their people:
-    [{'activity', 'key', 'name', 'group', 'people'}]. Anyone nobody has been
-    given goes on a sheet with the name left blank, so no trialist is missed.
-    `only`: just this assessor's."""
-    people, assigned, sheets = day_people(day), assignment_map(day), []
-    for activity in day.watched:
-        rows, covered = [], set()
-        for key, name in assessors.items():
-            group = group_for(assigned, key, activity.id)
-            if group is None:
-                continue
+    """The notes sheets, in running order: [{'activity', 'key', 'name',
+    'group', 'at', 'columns': [(heading, unit)], 'sections', 'height'}].
+
+    One for each item and assessor, with the people they watch. At a block of
+    stations, whoever stays at one gets a sheet for it, and whoever goes round
+    gets a single sheet with a column for each station in the order they reach
+    it. Anyone nobody has been given goes on a sheet with the name left blank,
+    so no trialist is missed. `only`: just this assessor's."""
+    people, assigned, starts, sheets = day_people(day), assignment_map(day), day.starts, []
+
+    def add(activity, key, name, group, mine, columns=None):
+        if only is None or key == only:
+            sheet = {'activity': activity, 'key': key, 'name': name, 'group': group,
+                     'at': starts.get((activity.id, group or None), starts.get((activity.id, None))),
+                     'columns': columns, 'sections': _sections(day, activity, group, mine, starts)}
+            sheets.append({**sheet, 'height': _row_height(sheet)})
+
+    def everyone(item, watching, columns_for=lambda group: None):
+        covered = set()
+        for group, key, name in sorted(watching):
             mine = in_group(people, group)
             covered.update(s.id for s in mine)
-            rows.append({'activity': activity, 'key': key, 'name': name, 'group': group, 'people': mine})
+            add(item, key, name, group, mine, columns_for(group))
         left = [s for s in people if s.id not in covered]
-        for group in sorted({s.group or 0 for s in left}):
-            rows.append({'activity': activity, 'key': None, 'name': None, 'group': group or None,
-                         'people': [s for s in left if (s.group or 0) == group]})
-        rows.sort(key=lambda r: (r['group'] or 0, r['key'] is None))
-        sheets += [r for r in rows if only is None or r['key'] == only]
+        for group in sorted({s.group_in(item.split) or 0 for s in left}):
+            add(item, None, None, group or None, [s for s in left if (s.group_in(item.split) or 0) == group],
+                columns_for(group))
+
+    for item in day.items:
+        if not item.is_block:
+            if item.watched:
+                everyone(item, [(group, key, name) for key, name in assessors.items()
+                                if (group := group_for(assigned, key, item)) is not None])
+            continue
+        staying = {key: station for key in assessors if (station := stays_at(assigned, key, item))}
+        for station in item.stations:
+            for key in (k for k, s in staying.items() if s is station):
+                add(station, key, assessors[key], 0, people)
+
+        def in_turn(group):
+            stops = [(starts.get((s.id, group)), n, s) for n, s in enumerate(item.stations)]
+            stops.sort(key=lambda stop: (stop[0] or time.min, stop[1]))
+            return [(f"{at.strftime('%H:%M')} {s.title}" if at else s.title, s.result_unit) for at, _, s in stops]
+        going = [(group, key, name) for key, name in assessors.items() if key not in staying and item.stations
+                 and (group := group_for(assigned, key, item.stations[0])) is not None]
+        if set(staying.values()) >= set(item.stations):  # every station has someone, so nobody can be missed
+            for group, key, name in sorted(going):
+                add(item, key, name, group, in_group(people, group), in_turn(group))
+        elif item.stations:
+            everyone(item, going, in_turn)
     return sheets
 
 
 def score_sheets(day, assessors, only=None):
-    """One scoring sheet for each assigned assessor: their all-day group, or
-    everyone they see if they only have single drills. One with no name, for
-    everyone, if nobody is assigned."""
+    """One scoring sheet for each assigned assessor: the group they go round
+    with. If nobody has one, everyone each of them sees in their drills; if
+    nobody is assigned at all, one with no name, for everyone."""
     people, assigned, sheets = day_people(day), assignment_map(day), []
+    leads = any(goes_with(assigned, key) is not None for key in assessors)
     for key, name in assessors.items():
-        all_day = group_for(assigned, key)
-        groups = {all_day} if all_day is not None else {group_for(assigned, key, a.id) for a in day.watched} - {None}
+        own = goes_with(assigned, key)
+        if own is None and leads and key != only:  # at one drill all day: their notes are on its sheet
+            continue
+        groups = {own} if own is not None else {group_for(assigned, key, a) for a in day.watched} - {None}
         if groups and only in (None, key):
             sheets.append({'key': key, 'name': name, 'people': people if 0 in groups else
-                           [s for s in people if s.group in groups]})
+                           [s for s in people if groups & set(s.numbers)]})
     if not sheets:
         sheets.append({'key': only, 'name': assessors.get(only), 'people': people})
     return sheets
 
 
 def who_on(day, assessors):
-    """{activity id: [(group, [names])]} for the schedule."""
+    """Who's assessing, for the schedule: {activity id: [(group, [names])]}.
+    A station has whoever stays there; its block has whoever goes round."""
     assigned, out = assignment_map(day), {}
-    for activity in day.activities:
-        groups = {}
-        for key, name in assessors.items():
-            group = group_for(assigned, key, activity.id)
-            if group is not None and activity.watched:
-                groups.setdefault(group, []).append(name)
-        out[activity.id] = sorted(groups.items())
+    for item in day.items:
+        if item.is_block and item.stations:
+            going = {}
+            for key, name in assessors.items():
+                station = stays_at(assigned, key, item)
+                if station:
+                    out.setdefault(station.id, []).append((0, [name]))
+                elif (group := group_for(assigned, key, item.stations[0])) is not None:
+                    going.setdefault(group, []).append(name)
+            out[item.id] = sorted(going.items())
+        elif item.watched:
+            groups = {}
+            for key, name in assessors.items():
+                group = group_for(assigned, key, item)
+                if group is not None:
+                    groups.setdefault(group, []).append(name)
+            out[item.id] = sorted(groups.items())
     return out
 
 

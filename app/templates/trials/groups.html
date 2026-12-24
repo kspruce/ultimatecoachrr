@@ -1,45 +1,71 @@
 {% extends "trials/_layout.html" %}
 {% import "trials/_macros.html" as m with context %}
-{% macro watch(key, name, activity, title) %}
-{% set value = assigned.get((key, activity.id if activity else none)) %}
-<select class="form-select form-select-sm" name="w_{{ key }}_{{ activity.id if activity else 'all' }}" aria-label="{{ name }}: {{ title }}">
-  <option value="">{{ 'Same as all day' if activity else 'Not set' }}</option>
-  <option value="0" {{ 'selected' if value == 0 }}>Everyone</option>
-  {% for g in day.groups %}<option value="{{ g }}" {{ 'selected' if value == g }}>{{ day.group_name(g) }}</option>{% endfor %}
-  {% if activity %}<option value="-1" {{ 'selected' if value == -1 }}>Nobody</option>{% endif %}
-</select>
+{% set here = url_for('trials.groups', day_id=day.id) %}
+{% macro number(id, name, value, label) %}<div><label class="form-label small" for="{{ id }}">{{ label }}</label><input class="form-control form-control-sm" style="width:5.5rem" id="{{ id }}" name="{{ name }}" type="number" min="0" max="20" value="{{ value }}"></div>{% endmacro %}
+{% macro counts(id, one, two) %}{% if tab == 'matchup' %}{{ number(id, 'count', one, 'FMP groups') }}{{ number(id ~ '-m', 'mmp_count', two, 'MMP groups') }}{% else %}{{ number(id, 'count', one, 'How many') }}{% endif %}{% endmacro %}
+{% macro choose(name, value, label, blank, split, base, item=none) %}
+<select class="form-select form-select-sm" name="{{ name }}" aria-label="{{ label }}"><option value="">{{ blank }}</option>
+  {% if item and item.is_block %}{% for s in item.stations %}<option value="s{{ s.id }}" {{ 'selected' if value == 's' ~ s.id }}>Stays at {{ s.title }}</option>{% endfor %}{% endif %}
+  {% if not (item and item.is_block) %}<option value="{{ base }}" {{ 'selected' if value == base }}>Everyone</option>{% endif %}
+  {% for g in day.groups_in(split) %}<option value="{{ g }}" {{ 'selected' if value == g }}>{{ day.group_name(g) }}</option>{% endfor %}
+  {% if item %}<option value="-1" {{ 'selected' if value == -1 }}>Not watching</option>{% endif %}</select>
 {% endmacro %}
 {% block tr_content %}
-<div class="uc-page-header"><div><h1>Groups &amp; assessors</h1><p>{{ day.label }}. The printed sheets and everyone's scoring page follow what you set here.</p></div>
+<div class="uc-page-header"><div><h1>Groups &amp; assessors</h1><p>{{ day.label }}. The timetable, printed sheets and everyone's scoring page follow what you set here.</p></div>
   <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ url_for('trials.day', day_id=day.id) }}">Back to {{ day.label }}</a>
     <a class="btn btn-primary" href="{{ url_for('trials.print_day', day_id=day.id) }}"><i class="bi bi-printer"></i> Print</a></div></div>
+<nav class="hb-tabs mb-3" aria-label="Groups and assessors">{% for key, label, _ in SPLITS %}<a class="tr-tab {{ 'active' if tab == key }}" {% if tab == key %}aria-current="page"{% endif %} href="{{ here }}?tab={{ key }}">{{ label }}</a>{% endfor %}<a class="tr-tab {{ 'active' if tab == 'assessors' }}" {% if tab == 'assessors' %}aria-current="page"{% endif %} href="{{ here }}?tab=assessors">Assessors</a></nav>
 
-<form method="post" action="{{ url_for('trials.groups', day_id=day.id) }}" class="hb-card mb-3 d-flex gap-2 align-items-center flex-wrap">{{ m.csrf() }}
-  <label for="group-count">Deal everyone into</label><input class="form-control form-control-sm" style="width:4.5rem" id="group-count" name="count" type="number" min="1" max="20" value="{{ day.groups|length or 4 }}">
-  <button class="btn btn-sm btn-outline-primary" {% if day.groups %}onclick="return confirm('Make new groups? This replaces the current ones.')"{% endif %}>even groups</button>
-  <span class="hb-muted small">Spreads match-ups and positions. Uses whoever is checked in, or everyone coming if nobody is yet.</span></form>
+{% if tab != 'assessors' %}
+{% set numbers = day.groups_in(tab) %}{% set noun = 'team' if tab == 'teams' else 'group' %}
+{% set fmp = numbers|select('lt', 150)|list|length %}{% set mmp = numbers|select('gt', 150)|list|length %}
+<p class="hb-muted">{{ {'groups': 'For anything where FMPs and MMPs play together.', 'matchup': 'For drills you run with FMPs and MMPs apart. Choose this split on the drill or stations in the run sheet.', 'teams': 'For scrims. Make them from whole groups, or deal everyone out afresh.'}[tab] }}</p>
 
-<form method="post" action="{{ url_for('trials.save_groups', day_id=day.id) }}">{{ m.csrf() }}
-<section class="hb-card mb-3"><h2 class="h5">Groups</h2>
-  <div class="d-flex gap-2 flex-wrap mb-3">
-    <div><label class="form-label small" for="how-many">How many</label><input class="form-control form-control-sm" style="width:5rem" id="how-many" name="group_count" type="number" min="0" max="20" value="{{ day.groups|length }}"></div>
-    {% for g in day.groups %}<div><label class="form-label small" for="name-{{ g }}">Group {{ g }}</label>
+{% if tab == 'teams' %}{% for key, label, from in day.splits if key != 'teams' %}
+<form method="post" action="{{ url_for('trials.combine_groups', day_id=day.id) }}" class="hb-card mb-3">{{ m.csrf() }}<input type="hidden" name="split" value="{{ key }}">
+  <h2 class="h5">Combine {{ label if key == 'matchup' else 'mixed groups' }}</h2>
+  <div class="d-flex gap-3 align-items-end flex-wrap">
+    {% for g in from %}{% set n = (g - 100 if g < 150 else g - 150) if key == 'matchup' else (loop.index0 // 2 + 1 if from|length > 3 else loop.index) %}<div><label class="form-label small" for="t-{{ g }}">{{ day.group_name(g) }} <span class="hb-muted">{{ people|selectattr('group' if key == 'groups' else 'match_group', 'equalto', g)|list|length }}</span></label>
+      <select class="form-select form-select-sm" id="t-{{ g }}" name="t_{{ g }}"><option value="">No team</option>{% for t in range(1, [from|length, n]|max + 1) %}<option value="{{ t }}" {{ 'selected' if t == n }}>Team {{ t }}</option>{% endfor %}</select></div>{% endfor %}
+    <button class="btn btn-sm btn-outline-primary" {% if numbers %}onclick="return confirm('Make new teams? This replaces the current ones.')"{% endif %}>Make these teams</button></div></form>{% endfor %}{% endif %}
+
+<form method="post" action="{{ here }}" class="hb-card mb-3">{{ m.csrf() }}<input type="hidden" name="split" value="{{ tab }}">
+  <h2 class="h5">Deal everyone into even {{ noun }}s</h2>
+  <div class="d-flex gap-3 align-items-end flex-wrap">{{ counts('deal', (fmp or 2) if tab == 'matchup' else (numbers|length or (2 if tab == 'teams' else 4)), mmp or 2) }}
+  <button class="btn btn-sm btn-outline-primary" {% if numbers %}onclick="return confirm('Make new {{ noun }}s? This replaces the current ones.')"{% endif %}>Deal</button></div>
+  <p class="hb-muted small mb-0 mt-2">Spreads {{ 'positions' if tab == 'matchup' else 'match-ups and positions' }}. Uses whoever is checked in, or everyone coming if nobody is yet.</p></form>
+
+<form method="post" action="{{ url_for('trials.save_groups', day_id=day.id) }}">{{ m.csrf() }}<input type="hidden" name="split" value="{{ tab }}">
+<section class="hb-card mb-3"><h2 class="h5">Change them by hand</h2>
+  <div class="d-flex gap-2 flex-wrap mb-3 align-items-end">{{ counts('many', fmp if tab == 'matchup' else numbers|length, mmp) }}
+    {% for g in numbers %}<div><label class="form-label small" for="name-{{ g }}">Name {{ loop.index }}</label>
       <input class="form-control form-control-sm" style="width:8rem" id="name-{{ g }}" name="name_{{ g }}" maxlength="30" value="{{ day.group_name(g) }}"></div>{% endfor %}</div>
-  {% if people %}
-  <div class="tr-groups">
-  {% for g in day.groups + [none] %}{% set members = people|selectattr('group', 'equalto', g)|list %}
-    {% if g or members %}<div><h3 class="h6">{{ day.group_name(g) if g else 'No group' }} <span class="hb-muted">{{ members|length }}</span></h3>
-    {% for s in members %}{% set t = s.trialist %}<div class="tr-member"><span class="tr-bib">{{ t.bib or '–' }}</span><label for="g-{{ s.id }}">{{ t.name }}<br><span class="hb-muted small">{{ [t.matchup_short, t.position_label]|select|join(' · ') }}</span></label>
-      <select class="form-select form-select-sm" id="g-{{ s.id }}" name="g_{{ s.id }}"><option value="">None</option>{% for o in day.groups %}<option value="{{ o }}" {{ 'selected' if o == g }}>{{ day.group_name(o) }}</option>{% endfor %}</select></div>{% endfor %}</div>{% endif %}
+  {% set attr = {'groups': 'group', 'matchup': 'match_group', 'teams': 'team'}[tab] %}
+  {% if people %}<div class="tr-groups">
+  {% for g in numbers + [none] %}{% set members = people|selectattr(attr, 'equalto', g)|list %}
+    {% if g or members %}<div><h3 class="h6">{{ day.group_name(g) if g else 'No ' ~ noun }} <span class="hb-muted">{{ members|length }}{% if g and tab != 'matchup' %}: {{ members|selectattr('trialist.matchup', 'equalto', 'female')|list|length }} FMP, {{ members|selectattr('trialist.matchup', 'equalto', 'male')|list|length }} MMP{% endif %}</span></h3>
+    {% for s in members %}{% set t = s.trialist %}<div class="tr-member"><span class="tr-bib">{{ t.shirt_shown or '–' }}</span><label for="g-{{ s.id }}">{{ t.name }}<br><span class="hb-muted small">{{ [t.matchup_short, t.position_label]|select|join(' · ') }}</span></label>
+      <select class="form-select form-select-sm" id="g-{{ s.id }}" name="g_{{ s.id }}"><option value="">None</option>{% for o in numbers %}<option value="{{ o }}" {{ 'selected' if o == g }}>{{ day.group_name(o) }}</option>{% endfor %}</select></div>{% endfor %}</div>{% endif %}
   {% endfor %}</div>
   {% else %}<p class="hb-muted mb-0">Nobody is down for this date yet.</p>{% endif %}
 </section>
+<button class="btn btn-primary">Save {{ noun }}s</button></form>
 
+{% else %}
+{% set used = day.splits|map(attribute=0)|list or ['groups'] %}
+{% for b in day.items if b.is_block and b.stations %}<section class="hb-card mb-3"><h2 class="h5">{{ b.title }}</h2>{{ m.turns(day, b) }}
+  <ul class="mb-0 mt-2 list-unstyled">{% for s in b.stations %}<li><b>{{ s.title }}:</b> {% set names = who.get(s.id, []) %}{% if names %}{% for _, n in names %}{{ ', ' if not loop.first }}{{ n|join(', ') }}{% endfor %} stays here{% else %}<span class="hb-muted">nobody stays here</span>{% endif %}</li>{% endfor %}
+  {% set going = dict(who.get(b.id, [])) %}{% for g in day.groups_in(b.split) %}<li><b>{{ day.group_name(g) }}:</b> {% if going.get(g) %}{{ going[g]|join(', ') }} going round with them{% else %}<span class="hb-muted">nobody going round with them</span>{% endif %}</li>{% endfor %}</ul></section>{% endfor %}
+<form method="post" action="{{ url_for('trials.save_assessors', day_id=day.id) }}">{{ m.csrf() }}
 <section class="hb-card mb-3"><h2 class="h5">Who watches whom</h2>
-  <p class="hb-muted">Set a group for the whole day, then change any drill where they swap. Missing someone? <a href="{{ url_for('trials.view', trial_id=trial.id) }}#assessors">Add a guest assessor</a>.</p>
-  <div class="tr-scroll p-0"><table class="table tr-table tr-watch mb-0"><thead><tr><th>Assessor</th><th>All day</th>{% for a in day.watched %}<th>{{ a.title }}</th>{% endfor %}</tr></thead>
-  <tbody>{% for key, name in assessors.items() %}<tr><td>{{ name }}{% if key[0] == 'a' %} <span class="tr-pill">Guest</span>{% endif %}</td><td>{{ watch(key, name, none, 'all day') }}</td>{% for a in day.watched %}<td>{{ watch(key, name, a, a.title) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-  {% if not day.watched %}<p class="hb-muted mt-2 mb-0">Add drills, games or tests to the run sheet to set them one by one.</p>{% endif %}</section>
-<button class="btn btn-primary">Save groups and assessors</button>
-</form>
+  <p class="hb-muted">Give someone a group to go round with, or have them stay at one station and see every group. Missing someone? <a href="{{ url_for('trials.view', trial_id=trial.id) }}#assessors">Add a guest assessor</a>.</p>
+  {% for key, name in assessors.items() %}<fieldset class="tr-watch"><legend>{{ name }}{% if key[0] == 'a' %} <span class="tr-pill">Guest</span>{% endif %}</legend>
+    {% for split, label, _ in SPLITS if split in used %}<div><span class="form-label small">{{ {'groups': 'Goes with', 'matchup': 'When FMP / MMP', 'teams': 'When in teams'}[split] }}</span>{{ choose('w_' ~ key ~ '_' ~ split, assigned.get((key, split)), name ~ ': ' ~ label, 'Not set', split, BASE[split]) }}</div>{% endfor %}
+    {% macro item(a) %}<div><span class="form-label small">{{ a.title }}</span>{{ choose('w_' ~ key ~ '_' ~ a.id, 's' ~ stays[(key, a.id)] if (key, a.id) in stays else assigned.get((key, a.id)), name ~ ': ' ~ a.title, 'With their group', a.split, 0, a) }}</div>{% endmacro %}
+    {% for a in day.items if a.is_block %}{{ item(a) }}{% endfor %}
+    {% set rest = day.items|rejectattr('is_block')|selectattr('watched')|list %}{% set changed = [] %}{% for a in rest if (key, a.id) in assigned %}{% set _ = changed.append(1) %}{% endfor %}
+    {% if rest %}<details class="tr-wide" {{ 'open' if changed }}><summary class="small">Something different for one drill or game</summary><div class="tr-watch-more">{% for a in rest %}{{ item(a) }}{% endfor %}</div></details>{% endif %}</fieldset>{% endfor %}
+</section>
+<button class="btn btn-primary">Save assessors</button></form>
+{% endif %}
 {% endblock %}

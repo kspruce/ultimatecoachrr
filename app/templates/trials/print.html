@@ -6,7 +6,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/trials_print.css') }}">
 </head>
 <body>
-{% macro who_(t) %}<td class="bib">{{ t.bib or '' }}</td><td class="who">{{ t.name }}<small>{{ [t.matchup_short, t.position_label]|select|join(', ') }}</small></td>{% endmacro %}
+{% import "trials/_macros.html" as m %}
+{% macro who_(t) %}<td class="bib">{{ t.shirt_shown }}</td><td class="who">{{ t.name }}<small>{{ [t.matchup_short, t.position_label]|select|join(', ') }}</small></td>{% endmacro %}
 {% macro top(title, name, group, at, code) %}
 <header><div><p>{{ trial.team.name }} · {{ trial.name }} · {{ day.label }}{% if at %} · {{ at.strftime('%H:%M') }}{% endif %}</p><h1>{{ title }}</h1>
   <p class="by"><b>Assessor:</b> {% if name %}{{ name }}{% else %}<span class="line"></span>{% endif %}{% if group is not none %} &nbsp; <b>{{ day.group_name(group) }}</b>{% endif %}</p></div>
@@ -16,25 +17,29 @@
 {% macro again(title, name, group, columns) %}<tr class="again"><th colspan="{{ columns }}">{{ [title, name or 'Assessor: ____________________', day.group_name(group) if group is not none else '', day.label]|select|join(' · ') }}</th></tr>{% endmacro %}
 {% macro choices(items) %}{% for i in items %}<span class="ring">{{ i }}</span>{% endfor %}{% endmacro %}
 <form class="bar" method="get"><a href="{{ back }}">Back</a>
-  <select name="part" aria-label="What to print" onchange="this.form.submit()"><option value="">Everything</option>{% for key, label in (('schedule', 'Schedule and groups'), ('drills', 'Drill sheets'), ('overall', 'Overall sheets')) %}<option value="{{ key }}" {{ 'selected' if part == key }}>{{ label }}</option>{% endfor %}</select>
+  <select name="part" aria-label="What to print" onchange="this.form.submit()"><option value="">Everything</option>{% for key, label in (('schedule', 'Timetable and groups'), ('drills', 'Drill sheets'), ('overall', 'Overall sheets')) %}<option value="{{ key }}" {{ 'selected' if part == key }}>{{ label }}</option>{% endfor %}</select>
   {% if not guest %}<select name="for" aria-label="Whose sheets" onchange="this.form.submit()"><option value="">All assessors</option>{% for key, name in assessors.items() %}<option value="{{ key }}" {{ 'selected' if only == key }}>{{ name }}</option>{% endfor %}</select>{% endif %}
   <button type="button" onclick="window.print()">Print</button> <span>A4. Print again if groups or assessors change.</span></form>
 
 {% if part in (none, '', 'schedule') %}
 <section class="page"><header><div><p>{{ trial.team.name }} · {{ trial.name }}</p><h1>{{ day.label }} {{ day.times }}</h1>{% if day.location %}<p class="by">{{ day.location }}</p>{% endif %}</div></header>
   {% if day.activities %}<table class="plan"><thead><tr><th>Time</th><th>What</th><th>Who's assessing</th></tr></thead><tbody>
-  {% for at, a in day.run_sheet %}<tr><td class="time">{{ at.strftime('%H:%M') if at else '' }}<small>{{ a.minutes ~ ' min' if a.minutes else '' }}</small></td><td><b>{{ a.title }}</b>{% if a.look_for %}<div>{{ a.look_for|nl2br }}</div>{% endif %}</td>
-    <td>{% for group, names in who.get(a.id, []) %}<div><b>{{ day.group_name(group) }}:</b> {{ names|join(', ') }}</div>{% endfor %}</td></tr>{% endfor %}</tbody></table>{% else %}<p>Nothing on the run sheet yet.</p>{% endif %}
-  {% if people %}<h2>Groups</h2><div class="groups">{% for g in day.groups + [none] %}{% set members = people|selectattr('group', 'equalto', g)|list %}{% if members %}<div><h3>{{ day.group_name(g) if g else ('Not in a group' if day.groups else 'Everyone') }} ({{ members|length }})</h3><ul>{% for s in members %}<li><b>{{ s.trialist.bib or '–' }}</b> {{ s.trialist.name }}</li>{% endfor %}</ul></div>{% endif %}{% endfor %}</div>{% endif %}</section>
+  {% for at, a in day.run_sheet %}<tr><td class="time">{{ at.strftime('%H:%M') if at else '' }}<small>{{ a.total_minutes ~ ' min' if a.total_minutes else '' }}</small></td><td><b>{{ a.title }}</b>{% if a.is_block and a.minutes %} <span>{{ a.minutes }} min each{% if a.swap_minutes %}, {{ a.swap_minutes }} to swap{% endif %}</span>{% endif %}{% if a.look_for %}<div>{{ a.look_for|nl2br }}</div>{% endif %}</td>
+    <td>{% for group, names in who.get(a.id, []) %}<div><b>{{ day.group_name(group) }}:</b> {{ names|join(', ') }}</div>{% endfor %}</td></tr>
+  {% if a.is_block and a.stations %}<tr><td colspan="3" class="nest"><table class="turns"><thead><tr><th>Time</th>{% for s in a.stations %}<th>{{ s.title }}{% for _, names in who.get(s.id, []) %}<small>{{ names|join(', ') }}</small>{% endfor %}</th>{% endfor %}</tr></thead><tbody>
+    {% if day.groups_in(a.split) %}{% for turn_at, row in day.turns(a) %}<tr><td><b>{{ turn_at.strftime('%H:%M') if turn_at else 'Turn ' ~ loop.index }}</b></td>{% for _, groups in row %}<td>{{ m.group_list(day, groups) }}</td>{% endfor %}</tr>{% endfor %}{% endif %}</tbody></table></td></tr>{% endif %}{% endfor %}</tbody></table>{% else %}<p>Nothing on the run sheet yet.</p>{% endif %}
+  {% for key, label, attr in SPLITS %}{% set numbers = day.groups_in(key) %}{% if people and (numbers or (key == 'groups' and not day.groups)) %}<div class="keep"><h2>{{ label if numbers else 'Everyone' }}</h2><div class="groups">{% for g in numbers + [none] %}{% set members = people|selectattr(attr, 'equalto', g)|list %}{% if members %}<div><h3>{{ day.group_name(g) if g else ('Not in one' if numbers else 'Coming') }} ({{ members|length }})</h3><ul>{% for s in members %}<li><b>{{ s.trialist.shirt_shown or '–' }}</b> {{ s.trialist.name }}</li>{% endfor %}</ul></div>{% endif %}{% endfor %}</div></div>{% endif %}{% endfor %}</section>
 {% endif %}
 
-{% set times = {} %}{% for at, a in day.run_sheet %}{% set _ = times.update({a.id: at}) %}{% endfor %}
 {% for p in drill_pages %}
-<section class="page">{{ top(p.activity.title, p.name, p.group, times[p.activity.id], none if guest else qr(p.activity, p.key, p.group)) }}
+<section class="page">{{ top(p.activity.title, p.name, p.group, p.at, none if guest else qr(p.activity, p.key, p.group)) }}
   {% if p.activity.look_for %}<p class="look"><b>Look for:</b> {{ p.activity.look_for }}</p>{% endif %}
-  <table class="notes"><thead>{{ again(p.activity.title, p.name, p.group, 4 if p.activity.result_unit else 3) }}<tr><th>Bib</th><th>Name</th>{% if p.activity.result_unit %}<th>Result ({{ p.activity.result_unit }})</th>{% endif %}<th>Notes</th></tr></thead><tbody>
-  {% for s in p.people %}<tr>{{ who_(s.trialist) }}{% if p.activity.result_unit %}<td class="result"></td>{% endif %}<td></td></tr>{% endfor %}
-  {% for _ in range(2) %}<tr><td class="bib"></td><td class="who"></td>{% if p.activity.result_unit %}<td class="result"></td>{% endif %}<td></td></tr>{% endfor %}</tbody></table></section>
+  {% set width = 2 + (p.columns|length if p.columns else 2 if p.activity.result_unit else 1) %}
+  <table class="notes{{ ' round' if p.columns }}" style="--row: {{ p.height }}mm">{% if p.columns %}<colgroup><col style="width:13mm"><col style="width:38mm">{% for _ in p.columns %}<col>{% endfor %}</colgroup>{% endif %}<thead>{{ again(p.activity.title, p.name, p.group, width) }}<tr><th class="bib">No.</th><th class="who">Name</th>{% if p.columns %}{% for title, unit in p.columns %}<th>{{ title }}{% if unit %} ({{ unit }}){% endif %}</th>{% endfor %}{% else %}{% if p.activity.result_unit %}<th>Result ({{ p.activity.result_unit }})</th>{% endif %}<th>Notes</th>{% endif %}</tr></thead><tbody>
+  {% macro blanks() %}{% if p.activity.result_unit and not p.columns %}<td class="result"></td><td></td>{% else %}{% for _ in range(width - 2) %}<td></td>{% endfor %}{% endif %}{% endmacro %}
+  {% for heading, members in p.sections %}{% if heading %}<tr class="part"><th colspan="{{ width }}">{{ heading }}</th></tr>{% endif %}
+  {% for s in members %}<tr>{{ who_(s.trialist) }}{{ blanks() }}</tr>{% endfor %}{% endfor %}
+  {% for _ in range(2) %}<tr><td class="bib"></td><td class="who"></td>{{ blanks() }}</tr>{% endfor %}</tbody></table></section>
 {% endfor %}
 {% for p in score_pages %}
 <section class="page">{{ top('Overall', p.name, none, none, none if guest else qr(none, p.key)) }}
