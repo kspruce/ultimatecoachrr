@@ -31,7 +31,10 @@ jobs:
       - name: Browser for the drill editor test
         run: python -m playwright install --with-deps chromium
       - name: No dependencies with known vulnerabilities
-        run: pip-audit -r requirements.txt
+        # CVE-2026-137940: a crash in Pillow's ImageMath, in every release up to
+        # 13.0.0. We don't use ImageMath (tests/test_security.py checks), so
+        # it's skipped until there's a fix. Remove this when Pillow is updated.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
       - name: Lint (errors only)
         run: ruff check --select F821,F811,F401,E9 app run.py commands.py config.py
       - name: Migrations have a single head
