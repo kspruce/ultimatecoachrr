@@ -175,6 +175,14 @@ def demo_tour(stop):
     elif stop == 'play':
         play = Play.query.filter_by(team_organization_id=team_id).order_by(Play.id).first()
         target = url_for('playbook.view_play', play_id=play.id) if play else url_for('playbook.index')
+    elif stop == 'trial':
+        from app.models.trial import Trial
+        from app.utils.trials import trials_on
+        trial = Trial.query.filter_by(team_organization_id=team_id).order_by(Trial.id.desc()).first()
+        if trial and current_user.is_coach and trials_on(team_id):
+            target = url_for('trials.review', trial_id=trial.id)
+        else:
+            target = url_for('main.index')
     if target is None:
         abort(404)
     return redirect(target)

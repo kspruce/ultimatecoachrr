@@ -33,6 +33,7 @@
         const reply = await fetch(form.action, { method: 'POST', body: new FormData(form),
           headers: { 'X-Requested-With': 'XMLHttpRequest' } });
         const data = await reply.json();
+        if (reply.status === 403 && data.message) { alert(data.message); return; }  // the read-only demo
         if (!data.ok) throw new Error();
         row.classList.toggle('here', here);
         form.querySelector('button').setAttribute('aria-pressed', here);

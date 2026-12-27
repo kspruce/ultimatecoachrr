@@ -258,3 +258,97 @@ def test_demo_tour_shows_a_player_with_focus_areas(app, demo):
     player = Player.query.filter_by(team_organization_id=demo, name=DEMO_TOUR_PLAYER).one()
     r = _demo_client(app).get('/demo/tour/player')
     assert r.status_code == 302 and r.headers['Location'].endswith(f'/stats/player/{player.id}')
+
+
+# ── Its trials ──────────────────────────────────────────────────
+
+@pytest.fixture
+def demo_trial(app):
+    from app.models.trial import Trial
+    team = build(app, record_games=False)
+    return Trial.query.filter_by(team_organization_id=team.id).one()
+
+
+@pytest.mark.parametrize('today', [date(2026, 12, 27), date(2027, 1, 2), date(2027, 1, 8)])
+def test_demo_trial_has_a_date_scored_one_planned_and_one_by_invitation(app, today):
+    from app.models.trial import Trial
+    from app.utils.trial_games import game_problems
+    from app.utils.trials import review_rows
+    team = build(app, today=today, record_games=False)
+    trial = Trial.query.filter_by(team_organization_id=team.id).one()
+    played, coming, closed = trial.days
+    assert played.date < today < coming.date < closed.date and {d.date.weekday() for d in trial.days} == {5}
+    assert trial.status == 'closed' and closed.invite_only and trial.results_released_at is None
+    for day in (played, coming):
+        assert day.planned_minutes <= day.available_minutes
+        for game in (a for a in day.activities if a.has_games):
+            assert game_problems(day, game) == []
+        assert {len(turn) for _, turn in day.turns(next(a for a in day.items if a.is_block))} == {3}
+        # Somebody's watching every station, group, pitch and scrim team
+        block, minis = (next(a for a in day.items if a.split == split and (a.is_block or a.has_games))
+                        for split in ('groups' if day is played else 'matchup', 'minis'))
+        watched = {(a.activity_id, a.group) for a in day.assignments}
+        assert watched >= ({(s.id, 0) for s in block.stations} | {(minis.id, 1000 + n) for n in (1, 2, 3, 4)}
+                           | {(None, g) for g in (*day.groups_in(block.split), *day.groups_in('teams'))})
+    rows = [r for r in review_rows(trial) if r['overall']]
+    assert len(rows) == 28 and all(r['assessors'] and r['results'] and r['notes'] for r in rows)
+    assert rows[0]['overall'] > 4 > 3 > rows[-1]['overall']
+    assert len({t.shirt for t in trial.trialists}) == len(trial.trialists) == 30
+    assert all(t.email.endswith('@example.com') and t.phone.startswith('07700 900') for t in trial.trialists)
+    assert {s.trialist.tier for s in closed.signups} == {1, 2}
+
+
+def test_every_demo_trial_page_opens(app, demo_trial):
+    client, id_ = _demo_client(app), demo_trial.id
+    assert client.get('/demo/tour/trial').headers['Location'].endswith(f'/trials/{id_}/review')
+    pages = [f'/trials/{id_}', f'/trials/{id_}/people', f'/trials/{id_}/review', f'/trials/{id_}/review.csv',
+             f'/trials/people/{demo_trial.trialists[0].id}', f'/trials/join/{demo_trial.public_token}']
+    for d in demo_trial.days:
+        pages += [f'/trials/days/{d.id}{end}' for end in ('', '/groups', '/assess', '/print', '/sheets')]
+    pages += [f'/trials/my/{t.access_code}' for t in demo_trial.trialists[:3]]
+    pages += [f'/trials/assess/{demo_trial.assessors[0].access_code}',
+              f'/trials/assess/{demo_trial.assessors[0].access_code}/days/{demo_trial.days[1].id}']
+    assert {p: client.get(p).status_code for p in pages} == dict.fromkeys(pages, 200)
+
+
+def test_nobody_can_change_the_demo_trial(app, demo_trial):
+    from app.models.trial import TrialDrillNote, Trialist, TrialNote, TrialScore, TrialSignup
+    trialist, assessor, day = demo_trial.trialists[0], demo_trial.assessors[0], demo_trial.days[1]
+    demo_trial.status = 'open'  # even if someone opened registration
+    db.session.commit()
+
+    def everything():
+        db.session.expire_all()
+        return ([m.query.count() for m in (Trialist, TrialNote, TrialScore, TrialDrillNote)],
+                sorted((s.id, s.status, s.attended) for s in TrialSignup.query),
+                sorted((t.id, t.name, t.email) for t in Trialist.query))
+    before = everything()
+    join, mine = f'/trials/join/{demo_trial.public_token}', f'/trials/my/{trialist.access_code}'
+    scoring = f'/trials/assess/{assessor.access_code}/days/{day.id}'
+    mark = {'trialist': trialist.id, 'field': 'note', 'value': 'Scribble'}
+    leaders_save = f'/trials/days/{day.id}/assess/save'
+    for client in (_Client(app), _demo_client(app)):  # a stranger, and the demo login
+        real = {'name': 'Real Person', 'email': 'real@example.org', 'days': [str(day.id)]}
+        assert client.post(join, data=real).headers['Location'].endswith(join)
+        assert client.post(mine, data={'day': day.id, 'answer': 'not_going'}).headers['Location'].endswith(mine)
+        assert client.post(mine, data={'action': 'details', **real}).status_code == 302
+        r = client.post(scoring + '/save', json=mark)
+        assert r.status_code == 422 and 'demo' in r.get_json()['message']
+        assert client.post(scoring + '/sheets', data={}).headers['Location'].endswith(scoring)
+    r = client.post(leaders_save, json=mark)
+    assert r.status_code == 422 and 'demo' in r.get_json()['message']
+    assert everything() == before
+    assert 'made-up trial' in _Client(app).get(join).get_data(as_text=True)
+
+
+def test_a_superadmin_can_show_the_demo_trial_live(app, demo_trial):
+    from app.models.trial import TrialNote
+    from tests.test_teams import make_user
+    boss = make_user(stats_data.build_team('Thundering Herd', 'herd'), 'boss', role='admin', superadmin=True)
+    day, someone = demo_trial.days[1], demo_trial.days[1].coming[0].trialist_id
+    client = stats_data.Client(app, boss.id, demo_trial.team_organization_id)
+    r = client.post(f'/trials/assess/{demo_trial.assessors[0].access_code}/days/{day.id}/save',
+                    json={'trialist': someone, 'field': 'note', 'value': 'Live'})
+    assert r.status_code == 200 and TrialNote.query.filter_by(body='Live').count() == 1
+    db.session.rollback()
+    assert remove(app) and TrialNote.query.count() == 0
