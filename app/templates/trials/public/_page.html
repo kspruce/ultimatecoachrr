@@ -1,4 +1,4 @@
 {% extends "trials/_layout.html" %}
 {% import "trials/_macros.html" as m with context %}
-{% block content %}<div class="tr-public">{% block page %}{% endblock %}</div>
+{% block content %}<div class="tr-public">{% if look_only and not is_guest %}<p class="alert uc-alert-amber py-2">This is a made-up trial to show how the site works. Nothing you enter is saved, so please don't use real details.</p>{% endif %}{% block page %}{% endblock %}</div>
 <script src="{{ url_for('static', filename='js/trials.js') }}"></script>{% endblock %}

@@ -411,6 +411,9 @@ def create_app(config_class=Config):
             or 'application/json' in req.headers.get('Accept', '')
         )
         if is_ajax:
+            if req.endpoint in ('trials.assess_save', 'trials.scan_save'):
+                # 422 says it never will save, so the page doesn't keep trying
+                return _jsonify(ok=False, message="Just a demo, so that wasn't saved."), 422
             return _jsonify({'success': False, 'message': 'Guest accounts are read-only.'}), 403
 
         # Regular form submissions

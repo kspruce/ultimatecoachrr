@@ -129,6 +129,7 @@ def remove(app):
 
 def build(app, today=None, record_games=True):
     """Make the demo team. Returns it. Raises if it's already there."""
+    from app.demo.trial import build_trial
     if demo_team() is not None:
         raise ValueError('The demo team is already set up (use --reset to rebuild it).')
     today = today or date.today()
@@ -140,6 +141,7 @@ def build(app, today=None, record_games=True):
         _sessions(team_id, players, drills, plays, today)
         _theory(team_id, owner_id, plays)
         _fitness(team_id, owner_id, players, today)
+        build_trial(team_id, owner_id, demo_id, drills, today)
         db.session.commit()
     tournaments = _tournaments(team_id, players, today)
     _season(team_id, today)
@@ -165,7 +167,6 @@ def _team_and_people(today):
     db.session.flush()
     db.session.add(TeamSettings(team_id=team.id, primary_color='#0b5d7a', accent_color='#f2a541',
                                 season_plan_enabled=False, leadership_handbook_enabled=False,
-                                trials_enabled=False,
                                 discord_enabled=False))
 
     owner = User.query.filter_by(username=OWNER_USERNAME).first()

@@ -17,6 +17,7 @@ from flask_login import current_user
 from flask_wtf.csrf import generate_csrf
 
 from app import db, limiter
+from app.demo import DEMO_SLUG
 from app.models.trial import (
     SPLITS, Trial, TrialAssessor, TrialDay, TrialDrillNote, Trialist, TrialNote, TrialScan, TrialSignup, clean_code,
 )
@@ -41,10 +42,39 @@ def keep_private(response):
     return response
 
 
+def _look_only(team):
+    """The demo team's trials are open to the whole internet, so nothing sent
+    to them is kept: not scribbles, and not anyone's real details. A superadmin
+    can, to show it live."""
+    return team.slug == DEMO_SLUG and not (current_user.is_authenticated and current_user.is_superadmin)
+
+
+@bp.before_request
+def keep_the_demo_as_it_is():
+    args = request.view_args or {}
+    if request.method != 'POST' or not ('token' in args or 'code' in args):
+        return None
+    if 'token' in args:
+        trial = Trial.query.filter_by(public_token=args['token']).first()
+    else:
+        code = clean_code(args['code'])
+        person = (Trialist.query.filter_by(access_code=code).first()
+                  or TrialAssessor.query.filter_by(access_code=code).first())
+        trial = person and person.trial
+    if trial is None or not _look_only(trial.team):
+        return None
+    message = "Just a demo, so that wasn't saved."
+    if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify(ok=False, message=message), 422
+    flash(message, 'info')
+    back = {'trial_public.assess_scans': 'trial_public.assess_day'}.get(request.endpoint, request.endpoint)
+    return redirect(url_for(back, **args))
+
+
 def _page(template, trial, **context):
     """Render in the club's own colours, whoever is (or isn't) logged in."""
     palette = team_palette(trial.team.settings)
-    context.update(trial=trial, club=trial.team, team_palette=palette, team_theme_css=theme_css(palette))
+    context.update(trial=trial, look_only=_look_only(trial.team), club=trial.team, team_palette=palette, team_theme_css=theme_css(palette))
     if not current_user.is_authenticated:
         context['current_team'] = trial.team
     return render_template(template, **context)
