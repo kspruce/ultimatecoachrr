@@ -78,7 +78,7 @@ Skills now face a real defence. Breaking the mark under pressure, the dominator,
 | HB | Line cutting drill, continuous dump play (14); quick throwing, zippy and soft (15, 22); dominator drill, break inside (16); battle for field sense (17); quickly setting up the dump, shift call, 3H cutting and clear-dump power play (21); five-pass game, quick-throwing triangles (22); endzone set-up (23); keeping margins, trade-off drill (24) |
 | UAP | Extended mark (14-16, 21); Get 10 (15-16); one-crossover marking game (16) |
 | SP | Throws against a trap, resets (21); peppermills and peppermill flow, positioning the vert as the disc swings (22); windmill under and away (23) |
-| Plan (Drills tab, New games) | 1v1 from the stack spot (14, 16, 21); forward-backward stall game (14, 2s); Dominator 3v3 and inside break, then continuation (16); double-team trap game, sideline trap game and sideline-start game (21) |
+| Plan (Drills tab, New games) | 1v1 from the stack spot (14, 16, 21); forward-backward stall game (14, 2s); Dominator 3v3 and inside break, then continuation (16); lane-poach trap game, sideline trap game and sideline-start game (21) |
 
 ## Phase 3: Early season (weeks 25-37, mid Mar-mid Jun)
 
@@ -162,19 +162,19 @@ Jedi is a dump and swing that gains yards: every throw that loses yards is follo
 - **Ask:** "After the dump, where was the space?" "Who moved first to make the swing possible?" "When did a reset gain yards, and what made that happen?"
 - **Source:** Plan; Bologna Flying Disc, Jedi
 
-### Double-team trap game
+### Lane-poach trap game
 
-A sideline trap made worse than any real one, so that squaring up and resetting early become the obvious answer.
+A sideline trap with the reset taken away: when the disc is near the line, a defender leaves their player to poach the dump lane, so squaring up and finding the free player become the obvious answer.
 
 - **Weeks:** 21.
 - **Set-up:** 5v5 on a 30 x 20 m pitch with endzones. A cone line 3 m inside each sideline marks the trap zones.
-- **Rules:** Normal ultimate at stall 8. When the disc is in a trap zone, a second defender may join the mark until stall 6, then must leave. Walk the square-up and the two-player handler reset through once before playing.
-- **Scoring:** A goal scores 1. A goal from a possession that got out of a double team within two passes scores 2. A stall or a turnover in a trap zone scores 1 for the defence.
-- **What the rules push players to do:** With two markers on the disc, someone is free. Throwers learn to square up to the middle and find them; the reset and cutters learn to attack the break side and the middle rather than the line.
-- **1s version:** Joint session game. With stronger groups the double team may stay until stall 8.
-- **2s version:** With newer groups the second defender leaves at stall 4, or the offence plays 5v4.
-- **Harder / easier:** harder: The double team stays until stall 8. Easier: The second defender leaves at stall 4.
-- **Ask:** "With two markers on you, where was the space?" "Who was left free, and how did they show you?" "What did the team gain by getting off the line in two passes?"
+- **Rules:** Normal ultimate at stall 8. When the disc is in a trap zone, the defender of the nearest handler may leave them and poach the dump lane until stall 6, then must pick their player up again. Walk the square-up and the two-player handler reset through once before playing.
+- **Scoring:** A goal scores 1. A goal from a possession that got off the line within two passes scores 2. A stall or a turnover in a trap zone scores 1 for the defence.
+- **What the rules push players to do:** With the dump lane poached, the reset isn't there, but the poacher's player is free. Throwers learn to square up to the middle and find them; the reset and cutters learn to attack the break side and the middle rather than the line.
+- **1s version:** Joint session game. With stronger groups the poach may stay until stall 8.
+- **2s version:** With newer groups the poacher must go back at stall 4, or the offence plays 5v4.
+- **Harder / easier:** harder: The poach stays until stall 8. Easier: The poacher goes back at stall 4.
+- **Ask:** "With the dump lane poached, where was the space?" "Who was left free, and how did they show you?" "What did the team gain by getting off the line in two passes?"
 - **Source:** Plan; HN Handler Situations; HN Excel Premium
 
 ### Deep-shot game
