@@ -1,4 +1,5 @@
 # app/routes/team_organization.py
+import threading
 from datetime import datetime
 
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session
@@ -16,6 +17,10 @@ import logging
 from app.utils.team_data import delete_team_data
 
 logger = logging.getLogger(__name__)
+
+# Building the demo saves as it goes, so a second press part-way through would
+# delete it from under the first. (The site runs as one process.)
+_demo_busy = threading.Lock()
 
 bp = Blueprint('team_organization', __name__, url_prefix='/teams')
 
@@ -42,6 +47,9 @@ def demo_team():
     from flask import current_app
     from app import demo
 
+    if not _demo_busy.acquire(blocking=False):
+        flash('The demo team is already being changed. Give it a minute, then refresh this page.', 'info')
+        return redirect(url_for('team_organization.index'))
     try:
         if request.form.get('action') == 'remove':
             demo.remove(current_app)
@@ -54,7 +62,9 @@ def demo_team():
     except Exception as e:
         db.session.rollback()
         logger.error(f'Demo team: {e}', exc_info=True)
-        flash(f'Could not set up the demo team: {e}', 'danger')
+        flash('Something went wrong with the demo team. Wait a minute, then press the button again.', 'danger')
+    finally:
+        _demo_busy.release()
     if session.get('current_team_id') and db.session.get(TeamOrganization, session['current_team_id']) is None:
         session.pop('current_team_id', None)
     return redirect(url_for('team_organization.index'))

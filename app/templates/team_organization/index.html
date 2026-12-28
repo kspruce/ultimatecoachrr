@@ -153,7 +153,7 @@
                 </p>
             </div>
             <div class="d-flex gap-2">
-                <form method="post" action="{{ url_for('team_organization.demo_team') }}" class="m-0">
+                <form method="post" action="{{ url_for('team_organization.demo_team') }}" class="m-0" id="demo-form">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-primary" name="action" value="build">
                         {{ 'Rebuild demo' if demo_available() else 'Set up the demo team' }}</button>
@@ -162,6 +162,18 @@
                             onclick="return confirm('Delete the demo team and the demo login?')">Remove</button>
                     {% endif %}
                 </form>
+                <script>
+                // One press is enough: it takes a while. (After the form has gone, or the button's value wouldn't.)
+                document.getElementById('demo-form').addEventListener('submit', function (event) {
+                    const pressed = event.submitter, buttons = this.querySelectorAll('button');
+                    setTimeout(function () {
+                        buttons.forEach(b => { b.disabled = true; });
+                        if (pressed) pressed.textContent = pressed.value === 'remove' ? 'Removing…' : 'Building, about a minute…';
+                    });
+                });
+                // Coming back to this page with the back button
+                window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+                </script>
             </div>
         </div>
     </div>
