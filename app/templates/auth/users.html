@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/datatables-1.11.5/dataTables.bootstrap5.min.css') }}">
+{% endblock %}
 {% block content %}
 
 <div class="container py-4">
@@ -187,7 +190,7 @@
 
     <!-- Users Table -->
     <div class="card shadow-sm">
-        <div class="card-body p-0">
+        <div class="card-body p-3">
             <table class="table table-hover mb-0" id="usersTable">
                 <thead class="table-light">
                     <tr>
@@ -321,16 +324,15 @@
 
 {% include "auth/_copy_script.html" %}
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
-<script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/datatables-1.11.5/jquery.dataTables.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables-1.11.5/dataTables.bootstrap5.min.js') }}"></script>
 <script>
-$(document).ready(function(){
-    $('#usersTable').DataTable({
-        paging: true,
-        searching: true,
-        info: false
-    });
+$(function () {
+    // A search box and sorting; everyone stays on the one page, in the order they came
+    $('#usersTable').DataTable({ paging: false, info: false, order: [], columnDefs: [{ targets: -1, orderable: false }] });
 });
 </script>
-
 {% endblock %}

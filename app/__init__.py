@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager
@@ -12,6 +12,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from markupsafe import Markup, escape
 import os
 import json
+import re
 import markdown
 import nh3
 
@@ -35,23 +36,24 @@ EMBED_ATTRIBUTES = {
     'div': {'class', 'style'}, 'p': {'class', 'style'}, 'a': {'href', 'title', 'target'},
 }
 
+# e.g. /static/vendor/fabric-5.3.0/fabric.min.js
+_VERSIONED_VENDOR = re.compile(r'/static/vendor/[^/]+-\d+\.\d+\.\d+/')
+
 # Content-Security-Policy. The enforced part can't break a page: no plugins,
 # no <base> hijacking, forms only post here, only this site may frame us.
 CSP = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 # The full policy is report-only for now: browsers report what it would block
 # to /csp-report (logged as warnings). Once the logs are quiet, merge it into
 # CSP above. Images and frames stay open to https: for pasted links and embeds.
-_CDNS = ('https://cdn.jsdelivr.net https://cdn.datatables.net https://cdn.quilljs.com '
-         'https://cdnjs.cloudflare.com https://code.jquery.com https://d3js.org')
 CSP_REPORT_ONLY = '; '.join([
     "default-src 'self'",
-    f"script-src 'self' 'unsafe-inline' {_CDNS}",
-    f"style-src 'self' 'unsafe-inline' {_CDNS} https://fonts.googleapis.com",
-    "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     "frame-src https:",
-    f"connect-src 'self' {_CDNS}",
+    "connect-src 'self'",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
     "report-uri /csp-report",
 ])
@@ -198,6 +200,10 @@ def create_app(config_class=Config):
         if 'Content-Security-Policy' not in response.headers:  # some routes set their own
             response.headers['Content-Security-Policy'] = CSP
             response.headers['Content-Security-Policy-Report-Only'] = CSP_REPORT_ONLY
+        # Libraries in a folder named for their version never change: keep
+        # them on the device, so a pitch with no signal can still draw
+        if response.status_code == 200 and _VERSIONED_VENDOR.match(request.path):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
         return response
 
     # Error handlers

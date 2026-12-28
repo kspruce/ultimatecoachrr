@@ -4,8 +4,7 @@ diagrams.json for `flask seed-demo`. Only needed when the specs change:
 
     python -m app.demo.build_diagrams path/to/fabric.min.js
 
-fabric.min.js is fabric 5.3.0 (what the editor loads from the CDN), e.g.
-from `npm pack fabric@5.3.0`."""
+fabric.min.js is the one the editor uses, in app/static/vendor."""
 import json
 import os
 import sys

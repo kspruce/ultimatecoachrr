@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block styles %}
-<link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/datatables-1.11.5/dataTables.bootstrap5.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/session__attendance_analytics.css') }}?v=1">
 {% endblock %}
 
@@ -202,9 +202,9 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/chart-4.4.1/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables-1.11.5/jquery.dataTables.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables-1.11.5/dataTables.bootstrap5.min.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Initialize DataTable

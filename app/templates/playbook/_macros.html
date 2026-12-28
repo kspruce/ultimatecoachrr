@@ -20,7 +20,7 @@
 
 {% macro preview_script() %}
 <script src="{{ url_for('static', filename='js/play_preview.js') }}"
-        data-fabric="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"
+        data-fabric="{{ url_for('static', filename='vendor/fabric-5.3.0/fabric.min.js') }}"
         data-diagram="{{ url_for('static', filename='js/drill_diagram.js') }}"></script>
 {% endmacro %}
 

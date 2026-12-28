@@ -7,9 +7,9 @@
 {% block styles %}
 {{ super() }}
 {{ pm.radar_styles() }}
-<script src="https://d3js.org/d3.v7.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/heatmap.js@2.0.5/build/heatmap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/d3-7.9.0/d3.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/heatmap-2.0.5/heatmap.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chart-3.9.1/chart.min.js') }}"></script>
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/stats__player_stats.css') }}?v=1">
 {% endblock %}
@@ -1887,7 +1887,7 @@ function initializeSankeyDiagram() {
             } else {
                 console.log('Loading D3 Sankey plugin...');
                 const sankeyScript = document.createElement('script');
-                sankeyScript.src = 'https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js';
+                sankeyScript.src = "{{ url_for('static', filename='vendor/d3-sankey-0.12.3/d3-sankey.min.js') }}";
                 sankeyScript.onload = function() {
                     console.log('D3 Sankey plugin loaded successfully');
                     callback();
@@ -1901,13 +1901,13 @@ function initializeSankeyDiagram() {
         } else {
             console.log('Loading D3.js dynamically...');
             const d3Script = document.createElement('script');
-            d3Script.src = 'https://d3js.org/d3.v7.min.js';
+            d3Script.src = "{{ url_for('static', filename='vendor/d3-7.9.0/d3.min.js') }}";
             d3Script.onload = function() {
                 console.log('D3.js loaded successfully');
                 
                 // Now load the Sankey plugin
                 const sankeyScript = document.createElement('script');
-                sankeyScript.src = 'https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js';
+                sankeyScript.src = "{{ url_for('static', filename='vendor/d3-sankey-0.12.3/d3-sankey.min.js') }}";
                 sankeyScript.onload = function() {
                     console.log('D3 Sankey plugin loaded successfully');
                     callback();
@@ -2373,7 +2373,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             console.log('Loading Chart.js dynamically...');
             const chartScript = document.createElement('script');
-            chartScript.src = 'https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js';
+            chartScript.src = "{{ url_for('static', filename='vendor/chart-3.9.1/chart.min.js') }}";
             chartScript.onload = function() {
                 console.log('Chart.js loaded successfully');
                 callback();

@@ -3,8 +3,7 @@ scrolls sideways, the builder keeps Save in reach and opens the drill
 library as a sheet, and the session page puts the plan before the extras.
 
 Needs Playwright and its Chromium (CI installs them); skipped otherwise.
-Uses the same DRILL_TEST_CHROMIUM / DRILL_TEST_CDN_DIR settings as the
-drill editor test.
+Uses the same DRILL_TEST_CHROMIUM setting as the drill editor test.
 """
 import pytest
 

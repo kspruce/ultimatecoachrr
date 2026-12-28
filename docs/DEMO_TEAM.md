@@ -60,11 +60,10 @@ The demo login only belongs to the demo team, so it can't see any other team.
 
 The content is in `app/demo/__init__.py` (trials in `app/demo/trial.py`). Plays and drill diagrams are drawn
 from `app/demo/diagram_specs.js` and saved in `app/demo/diagrams.json`. To
-change them, edit the specs and run (fabric 5.3.0 from
-`npm pack fabric@5.3.0`):
+change them, edit the specs and run:
 
 ```bash
-python -m app.demo.build_diagrams path/to/fabric.min.js
+python -m app.demo.build_diagrams app/static/vendor/fabric-5.3.0/fabric.min.js
 ```
 
 ## Doing things live in a demo

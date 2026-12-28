@@ -3,13 +3,9 @@ the reading bar and contents sheet work, and a coach can write, format,
 add a photo, preview and publish a topic.
 
 Needs Playwright and its Chromium (CI installs them); skipped otherwise.
-Uses the same DRILL_TEST_CHROMIUM / DRILL_TEST_CDN_DIR settings as the
-drill editor test; with a CDN folder, code.jquery.com files are served from
-<folder>/jquery@3.6.0/dist/ too.
+Uses the same DRILL_TEST_CHROMIUM setting as the drill editor test.
 """
 import io
-import mimetypes
-import os
 
 import pytest
 from PIL import Image
@@ -17,13 +13,12 @@ from PIL import Image
 from app import db
 from app.models.team_settings import TeamSettings
 from app.models.theory import TheoryRead, TheorySection, TheoryTopic
-from tests.test_drill_editor_browser import CDN, browser, live_server  # noqa: F401
+from tests.test_drill_editor_browser import browser, live_server, only_this_site  # noqa: F401
 from tests.test_teams import make_user
 
 pytest.importorskip('playwright.sync_api')
 
 PHONE = {'viewport': {'width': 390, 'height': 844}, 'device_scale_factor': 2, 'is_mobile': True, 'has_touch': True}
-JQUERY = 'https://code.jquery.com/'
 
 LONG = '\n\n'.join(
     f'## Part {n}\n\n' + ' '.join(['The force decides where the throw can go.'] * 12) +
@@ -41,21 +36,7 @@ def phone_page(app, browser, live_server, user, team):
     cookie = client.get_cookie('session')
     context = browser.new_context(**PHONE)
     context.add_cookies([{'name': 'session', 'value': cookie.value, 'url': live_server}])
-    folder = os.environ.get('DRILL_TEST_CDN_DIR')
-    if folder:
-        def handle(route):
-            url = route.request.url.split('?')[0]
-            rel = url[len(CDN):] if url.startswith(CDN) else 'jquery@3.6.0/dist/' + url[len(JQUERY):]
-            path = os.path.join(folder, rel.replace('jquery-3.6.0.min.js', 'jquery.min.js'))
-            if os.path.isfile(path):
-                with open(path, 'rb') as f:
-                    route.fulfill(body=f.read(), content_type=mimetypes.guess_type(path)[0] or 'text/plain')
-            else:
-                route.abort()
-        context.route(CDN + '**', handle)
-        context.route(JQUERY + '**', handle)
-        context.route(lambda url: not url.startswith('http://127.0.0.1') and not url.startswith((CDN, JQUERY)),
-                      lambda route: route.abort())
+    only_this_site(context)
     page = context.new_page()
     page.errors = []
     page.on('pageerror', lambda e: page.errors.append(str(e)))
