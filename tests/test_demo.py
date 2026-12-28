@@ -227,6 +227,36 @@ def test_superadmin_sets_up_and_removes_the_demo_from_the_teams_page(app):
     assert db.session.get(type(home), home.id) is not None
 
 
+def test_pressing_rebuild_twice_does_it_once(app, monkeypatch):
+    """The second press used to delete the team while the first was building it."""
+    from tests.test_teams import make_user
+    boss = make_user(stats_data.build_team('Thundering Herd', 'herd'), 'boss', role='admin', superadmin=True)
+    first, second = (stats_data.Client(app, boss.id, boss.team_organization_id) for _ in range(2))
+    calls, pages = [], []
+
+    def slow_build(app):
+        calls.append('build')
+        if not pages:  # the second press, part-way through the first
+            for action in ('build', 'remove'):
+                second.post('/teams/demo', data={'action': action})
+            pages.append(second.get('/teams/').get_data(as_text=True))
+
+    monkeypatch.setattr('app.demo.build', slow_build)
+    monkeypatch.setattr('app.demo.remove', lambda app: calls.append('remove'))
+    first.post('/teams/demo', data={'action': 'build'})
+    assert calls == ['remove', 'build'] and 'already being changed' in pages[0]
+
+    def broken(app):
+        raise RuntimeError('DELETE FROM point')
+    monkeypatch.setattr('app.demo.build', broken)
+    first.post('/teams/demo', data={'action': 'build'})
+    page = first.get('/teams/').get_data(as_text=True)
+    assert 'press the button again' in page and 'DELETE FROM' not in page
+    monkeypatch.setattr('app.demo.build', lambda app: calls.append('again'))
+    first.post('/teams/demo', data={'action': 'build'})  # and it isn't left locked
+    assert calls[-1] == 'again'
+
+
 def test_throws_saved_without_a_team_dont_stop_it_being_removed(app):
     # Throws recorded before they were stamped with their team (as on the
     # live site): deleting the team must take them too, and only them
