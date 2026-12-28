@@ -2,7 +2,7 @@
 
 {% block styles %}
 <link href="{{ url_for('static', filename='vendor/select2/select2.min.css') }}" rel="stylesheet" />
-<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+<link href="{{ url_for('static', filename='vendor/select2-bootstrap-5-theme-1.3.0/select2-bootstrap-5-theme.min.css') }}" rel="stylesheet" />
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/clip__index.css') }}?v=1">
 {% endblock %}
 

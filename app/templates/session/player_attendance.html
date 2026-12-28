@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/datatables-1.11.5/dataTables.bootstrap5.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/session__player_attendance.css') }}?v=1">
 {% endblock %}
 
@@ -64,7 +65,7 @@
                     <h5>Attendance Trend</h5>
                 </div>
                 <div class="card-body">
-                    <div class="attendance-chart" id="attendance-trend-chart"></div>
+                    <div class="attendance-chart"><canvas id="attendance-trend-chart" role="img" aria-label="Attendance at each session"></canvas></div>
                 </div>
             </div>
         </div>
@@ -259,21 +260,15 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/chart-4.4.1/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables-1.11.5/jquery.dataTables.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables-1.11.5/dataTables.bootstrap5.min.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Initialize DataTable for session attendance
         $('#attendance-table').DataTable({
             "pageLength": 25,
             "order": [[0, "desc"]]
-        });
-        
-        // Initialize DataTable for tournament attendance
-        $('#tournament-table').DataTable({
-            "pageLength": 10,
-            "order": [[1, "desc"]]
         });
         
         // Parse trend data
@@ -296,7 +291,7 @@
                 labels: trendData.map(d => d.date),
                 datasets: [{
                     label: 'Attendance Status',
-                    data: trendData.map(d => statusMap[d.status] || -1),
+                    data: trendData.map(d => statusMap[d.status] ?? -1),
                     borderColor: 'rgba(0, 123, 255, 1)',
                     backgroundColor: 'rgba(0, 123, 255, 0.1)',
                     borderWidth: 2,

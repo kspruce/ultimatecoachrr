@@ -3,12 +3,8 @@ save, then play the animation on the drill page.
 
 Needs Playwright and its Chromium (CI installs them); skipped otherwise.
 DRILL_TEST_CHROMIUM points at a Chromium to use instead of Playwright's own.
-DRILL_TEST_CDN_DIR serves cdn.jsdelivr.net files from a local folder laid out
-like the CDN (e.g. fabric@5.3.0/dist/fabric.min.js, and jquery@3.6.0/dist/
-jquery.min.js for code.jquery.com), for machines without internet access.
 """
 import json
-import mimetypes
 import os
 import threading
 
@@ -20,9 +16,6 @@ from app.models.drill import SavedDrill
 from tests.test_teams import make_user
 
 sync_api = pytest.importorskip('playwright.sync_api')
-
-CDN = 'https://cdn.jsdelivr.net/npm/'
-JQUERY = 'https://code.jquery.com/jquery-3.6.0.min.js'
 
 
 @pytest.fixture
@@ -46,32 +39,9 @@ def browser():
         browser.close()
 
 
-def serve_cdn_locally(context):
-    folder = os.environ.get('DRILL_TEST_CDN_DIR')
-    if not folder:
-        return
-
-    def handle(route):
-        path = os.path.join(folder, route.request.url[len(CDN):].split('?')[0])
-        if os.path.isfile(path):
-            with open(path, 'rb') as f:
-                route.fulfill(body=f.read(), content_type=mimetypes.guess_type(path)[0] or 'text/plain')
-        else:
-            route.abort()
-
-    def jquery(route):
-        path = os.path.join(folder, 'jquery@3.6.0', 'dist', 'jquery.min.js')
-        if os.path.isfile(path):
-            with open(path, 'rb') as f:
-                route.fulfill(body=f.read(), content_type='text/javascript')
-        else:
-            route.abort()
-
-    context.route(CDN + '**', handle)
-    context.route(JQUERY, jquery)
-    # Anything else external (icon fonts) isn't needed here
-    context.route(lambda url: not url.startswith('http://127.0.0.1') and not url.startswith((CDN, JQUERY)),
-                  lambda route: route.abort())
+def only_this_site(context):
+    """Nothing the pages need comes from anywhere else, so block the rest."""
+    context.route(lambda url: not url.startswith('http://127.0.0.1'), lambda route: route.abort())
 
 
 def logged_in_page(app, browser, live_server, user, team, **context_options):
@@ -84,7 +54,7 @@ def logged_in_page(app, browser, live_server, user, team, **context_options):
     cookie = client.get_cookie('session')
     context = browser.new_context(**{'viewport': {'width': 1400, 'height': 950}, **context_options})
     context.add_cookies([{'name': 'session', 'value': cookie.value, 'url': live_server}])
-    serve_cdn_locally(context)
+    only_this_site(context)
     page = context.new_page()
     page.errors = []
     page.on('pageerror', lambda e: page.errors.append(str(e)))

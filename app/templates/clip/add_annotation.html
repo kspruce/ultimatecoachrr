@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block styles %}
-<link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+<link href="{{ url_for('static', filename='vendor/quill-1.3.7/quill.snow.css') }}" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/clip__add_annotation.css') }}?v=1">
 {% endblock %}
 
@@ -218,7 +218,7 @@
 
 {% block scripts %}
 <script src="https://www.youtube.com/iframe_api"></script>
-<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/quill-1.3.7/quill.min.js') }}"></script>
 <script>
 /* ── YouTube API ────────────────────────────────────────── */
 let ytPlayer = null;

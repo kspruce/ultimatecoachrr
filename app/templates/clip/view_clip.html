@@ -2,7 +2,7 @@
 {% from "leadership/_ask_button.html" import ask_button with context %}
 
 {% block styles %}
-<link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+<link href="{{ url_for('static', filename='vendor/quill-1.3.7/quill.snow.css') }}" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/clip__view_clip.css') }}?v=1">
 {% endblock %}
 
@@ -737,7 +737,7 @@ window.CLIP_PAGE = {
   canManageSegments: {{ (current_user.is_authenticated and (current_user.is_admin or current_user.is_coach)) | tojson }}
 };
 </script>
-<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/quill-1.3.7/quill.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/clip_player.js') }}"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 {% endblock %}
